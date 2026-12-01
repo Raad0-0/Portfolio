@@ -146,18 +146,21 @@ a{color:inherit}
      margin-top:auto pushing it to the bottom of the column and
      leaving a large empty space in the middle of the card. */
   margin-top:2.4cqw; padding-top:1.6cqw;
-  /* Columns rebalanced (and the mono size eased a touch) so the second
-     column fits "Dhaka, Bangladesh" in full — icon, gap and all 17
-     characters — at every card width, with no ellipsis or clipping.
-     Everything is sized in cqw, so the fit scales with the card. */
-  display:grid; grid-template-columns:1.18fr 1fr; gap:1.5cqw 2.6cqw;
-  font-family:"JetBrains Mono",monospace; font-size:1.8cqw;
+  /* Columns rebalanced toward the second column and the mono size
+     eased a touch, so the second column fits "Dhaka, Bangladesh" in
+     full — icon, gap and all 17 characters — at every card width,
+     with no ellipsis or clipping. The value span also gets
+     min-width:0 so it can actually shrink inside its flex row
+     instead of forcing the row (and its text) to clip. Everything
+     is sized in cqw, so the fit scales with the card. */
+  display:grid; grid-template-columns:1.08fr 1fr; gap:1.5cqw 2.6cqw;
+  font-family:"JetBrains Mono",monospace; font-size:1.7cqw;
 }
 .fields .f{display:flex; gap:1.1cqw; align-items:center; white-space:nowrap; overflow:hidden}
 .fields a.f{text-decoration:none}
 .fields a.f:hover .v{text-decoration:underline; text-decoration-color:var(--line); text-underline-offset:.45cqw}
 .fields .ic{width:2.4cqw; height:2.4cqw; min-width:13px; min-height:13px; flex:0 0 auto; color:var(--ink)}
-.fields .v{color:var(--ink); text-overflow:ellipsis; overflow:hidden}
+.fields .v{color:var(--ink); min-width:0; text-overflow:ellipsis; overflow:hidden}
 .sr-only{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
 .photo-col{flex:0 0 auto; width:29cqw; min-height:0; display:flex; flex-direction:column; align-items:stretch}
 .photo{
@@ -203,12 +206,26 @@ a{color:inherit}
 .qr-link:hover .qr{opacity:.82}
 /* Barcode: restored as a purely visual element, as it was before —
    light bars on the dark card at the foot's right edge. It carries no
-   link; the QR beside it is the only scannable / clickable element. */
+   link; the resume block beside it (underlined RESUME text + QR) is
+   the clickable / scannable part. */
 .barcode{
   margin-left:auto; flex:0 0 auto; color:var(--ink); opacity:.88; line-height:0;
 }
 .barcode svg{width:26cqw; height:5.2cqw; min-width:120px; min-height:24px; display:block}
 .qr-cap{margin:.9cqw 0 0; font-family:"JetBrains Mono",monospace; font-size:1.75cqw; line-height:1.45; letter-spacing:.12em; color:var(--ink-dim)}
+/* RESUME text beside the QR — plain underlined text, NOT a button:
+   the word RESUME in the card's display face, underlined, with the
+   SCAN FOR RESUME PDF caption (.qr-cap) underneath it, both in the
+   card's muted style. Clicking it downloads the same resume PDF as
+   the QR. Hidden on portrait phones with the rest of .resume-block
+   (the big touch Resume button takes its place there). */
+.resume-link{
+  display:inline-block; line-height:1.1; padding-bottom:.55cqw;
+  color:var(--ink); border-bottom:1.5px solid var(--ink);
+  font-weight:700; font-size:3.3cqw; letter-spacing:.22em; text-transform:uppercase;
+  text-decoration:none; white-space:nowrap;
+}
+.resume-link:hover{opacity:.8}
 /* Phone-only front actions (Resume / Projects) — hidden on desktop, where
    the QR and barcode stay; the PHONE block below reveals them and hides
    the QR and barcode instead. Styled in the card's own language: the
@@ -867,6 +884,252 @@ a{color:inherit}
   .modal-x{width:9.5cqw; height:9.5cqw; min-width:44px; min-height:44px; font-size:3.8cqw}
 }
 
+/* ---- PLAY — Star Deck shooter ---- */
+/* The Play screen leaves the padded back-inner flow and covers the
+   whole card face: the arena canvas runs edge to edge underneath,
+   while the header, HUD, hint and overlays float on top with their
+   own padding, so every line of text stays inside the frame lines. */
+#screenPlay{position:absolute; inset:0; z-index:6}
+#screenPlay .scr-head{position:relative; z-index:6; margin-bottom:0; padding:5cqw 5.6cqw 0; pointer-events:none}
+#screenPlay .scr-head .scr-x{pointer-events:auto}
+.game-hud{
+  position:relative; z-index:6; pointer-events:none;
+  flex:0 0 auto; display:flex; align-items:center; gap:2.6cqw; flex-wrap:wrap;
+  font-family:"JetBrains Mono",monospace; font-size:1.9cqw; letter-spacing:.12em;
+  color:var(--ink-dim); text-transform:uppercase; margin-top:1.4cqw; padding:0 5.6cqw;
+}
+.game-hud b{color:var(--ink); font-weight:700}
+.game-hud .hud-lives{display:flex; align-items:center; gap:.7cqw}
+.life-pip{
+  width:1.7cqw; height:1.9cqw; min-width:9px; min-height:10px; display:block;
+  background:var(--ink); clip-path:polygon(50% 0, 100% 100%, 0 100%);
+}
+.life-pip.off{background:rgba(232,230,223,.16)}
+.game-wrap{
+  position:absolute; inset:0; overflow:hidden;
+  border:none; background:#070708; cursor:crosshair;
+}
+#gameCanvas{position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none}
+.game-overlay{
+  position:absolute; inset:0; z-index:3; display:none; place-items:center;
+  text-align:center; background:rgba(4,4,5,.84); padding:6.5cqw 7cqw;
+}
+.game-overlay.show{display:grid}
+.game-panel{max-width:94%; max-height:100%; overflow-y:auto; scrollbar-width:thin; scrollbar-color:var(--line-soft) transparent; padding:.6cqw}
+.game-kicker{
+  margin:0; font-family:"JetBrains Mono",monospace; font-size:1.7cqw;
+  letter-spacing:.3em; color:var(--ink-faint); text-transform:uppercase;
+}
+.game-big{margin:1.1cqw 0 0; font-size:4.4cqw; font-weight:700; letter-spacing:.1em; line-height:1.05; color:var(--ink)}
+.game-text{
+  margin:1.3cqw auto 0; max-width:54ch; font-size:2.1cqw; line-height:1.55;
+  font-weight:500; color:var(--ink-dim);
+}
+.game-best{
+  margin:1.5cqw 0 0; font-family:"JetBrains Mono",monospace; font-size:1.8cqw;
+  letter-spacing:.1em; color:var(--ink-dim);
+}
+.game-final{
+  margin:1.3cqw 0 0; font-family:"JetBrains Mono",monospace; font-size:2cqw;
+  letter-spacing:.08em; color:var(--ink-dim);
+}
+.game-final b{color:var(--ink)}
+.game-btnrow{display:flex; gap:1.8cqw; justify-content:center; flex-wrap:wrap; margin-top:2.1cqw}
+.game-btn{
+  min-height:44px; padding:1.1cqw 2.6cqw;
+  font-weight:700; font-size:2.1cqw; letter-spacing:.14em; text-transform:uppercase;
+  transition:opacity .15s, background .15s, color .15s;
+  touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+}
+.game-btn.primary{background:var(--bar); color:var(--bar-ink); border:1.5px solid var(--bar)}
+.game-btn.primary:hover{opacity:.85}
+.game-btn.ghost{background:rgba(232,230,223,.06); color:var(--ink); border:1.5px solid var(--line-soft)}
+.game-btn.ghost:hover{background:var(--bar); color:var(--bar-ink); border-color:var(--bar)}
+.game-save{display:flex; gap:1.6cqw; justify-content:center; flex-wrap:wrap; margin-top:1.9cqw}
+.game-save input{
+  min-height:44px; padding:1cqw 1.8cqw; min-width:0;
+  background:#0d0d0f; border:1.5px solid var(--line-soft); color:var(--ink);
+  font-family:"JetBrains Mono",monospace; font-size:2cqw; letter-spacing:.14em; text-transform:uppercase;
+}
+.game-save input::placeholder{color:var(--ink-faint)}
+.game-save input:focus{outline:none; border-color:var(--line)}
+.game-saved{
+  margin:1.5cqw 0 0; font-family:"JetBrains Mono",monospace; font-size:1.8cqw;
+  letter-spacing:.1em; color:var(--ink-dim);
+}
+.lb-list{
+  list-style:none; margin:1.9cqw auto 0; padding:0; max-width:54ch; text-align:left;
+  font-family:"JetBrains Mono",monospace; font-size:1.9cqw; letter-spacing:.06em; color:var(--ink-dim);
+}
+.lb-list li{
+  display:flex; align-items:baseline; gap:2cqw; padding:.65cqw 1.2cqw;
+  border-bottom:1px solid rgba(232,230,223,.09);
+}
+.lb-list .rk{color:var(--ink-faint); flex:0 0 3ch}
+.lb-list .nm{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink)}
+.lb-list .tm{flex:0 0 auto}
+.lb-list .sc{flex:0 0 auto; font-weight:700; color:var(--ink)}
+.lb-list li.me{background:var(--bar); color:var(--bar-ink)}
+.lb-list li.me .rk{color:#55534a}
+.lb-list li.me .nm,.lb-list li.me .sc{color:var(--bar-ink)}
+.lb-list li.lb-empty{justify-content:center; border-bottom:none; color:var(--ink-faint)}
+.lb-list .dt{flex:0 0 auto; color:var(--ink-faint); font-size:.88em; white-space:nowrap}
+.lb-list li.me .dt{color:#55534a}
+.lb-source{
+  margin:1.4cqw auto 0; max-width:54ch; text-align:center;
+  font-family:"JetBrains Mono",monospace; font-size:1.6cqw; letter-spacing:.14em;
+  text-transform:uppercase; color:var(--ink-faint);
+}
+.lb-source b{color:var(--ink-dim); font-weight:700}
+/* Joystick — touch devices only (coarse pointer, or the phone layout
+   below). Floats over the arena inside the card — bottom corner in
+   portrait, right side in landscape; the knob's offset is the
+   movement vector and it points the way the ship flies. */
+.joy-row{display:none; position:absolute; right:5.6cqw; bottom:10cqw; z-index:7; justify-content:center; padding-top:0}
+@media (pointer:coarse){ .joy-row{display:flex} }
+.joy-base{
+  position:relative; width:84px; height:84px; flex:0 0 auto; border-radius:50%;
+  border:1.5px solid var(--line-soft); touch-action:none;
+  background:
+    linear-gradient(rgba(232,230,223,.07), rgba(232,230,223,.07)) center / 1px 78% no-repeat,
+    linear-gradient(rgba(232,230,223,.07), rgba(232,230,223,.07)) center / 78% 1px no-repeat,
+    radial-gradient(circle, rgba(232,230,223,.05) 0 58%, rgba(232,230,223,.1) 100%);
+}
+.joy-knob{
+  position:absolute; left:50%; top:50%; width:36px; height:36px; margin:-18px 0 0 -18px;
+  border-radius:50%; background:var(--bar); border:1.5px solid var(--bar);
+  box-shadow:0 4px 14px rgba(0,0,0,.55);
+}
+.game-hint{
+  position:absolute; left:0; right:0; bottom:4.8cqw; z-index:6; margin:0; padding:0 6cqw; pointer-events:none; text-align:center;
+  font-family:"JetBrains Mono",monospace; font-size:1.6cqw; letter-spacing:.14em;
+  text-transform:uppercase; color:var(--ink-faint); line-height:1.5;
+}
+.hint-touch{display:none}
+
+@media (max-width:640px) and (orientation:portrait){
+  .joy-row{display:flex; padding-top:0}
+  .hint-desk{display:none}
+  .hint-touch{display:inline}
+  .game-hud{font-size:3cqw; gap:3.2cqw; margin-top:2cqw}
+  .life-pip{width:2.6cqw; height:2.9cqw}
+  .game-hint{font-size:2.4cqw; bottom:5.4cqw}
+  .game-big{font-size:6.2cqw}
+  .game-kicker{font-size:2.5cqw}
+  .game-text{font-size:3.3cqw}
+  .game-best{font-size:2.7cqw}
+  .game-final{font-size:3cqw}
+  .game-btn{font-size:3.1cqw; padding:1.6cqw 3.2cqw}
+  .game-save input{font-size:3cqw}
+  .game-saved{font-size:2.7cqw}
+  .lb-list{font-size:2.8cqw}
+  .lb-list li{padding:1cqw 1.6cqw}
+  .lb-source{font-size:2.4cqw}
+}
+
+/* ================= PHONE LANDSCAPE — short, wide viewport =================
+   A phone held sideways (~844×390, ~740×360) matches none of the blocks
+   above: the portrait phone layout is orientation-locked, so landscape
+   used to fall back to the desktop card shrunk by the short height —
+   tiny text, and the portrait container rules even fired on it and
+   stacked the layout wrong. This block gives landscape its own fit:
+   the card takes the full viewport height (page hint hidden to reclaim
+   the vertical room), the desktop landscape arrangement is kept but
+   with the smallest type bumped up for reading and tapping, the four
+   decks sit in a single row, and in the game the joystick leaves the
+   space under the arena and parks on the arena's right side, so it
+   never covers the play area or the ship. Desktop (height above
+   540px) and portrait phones are untouched. */
+@media (orientation:landscape) and (max-height:540px) and (max-width:1100px){
+  /* stage: every pixel of height goes to the card */
+  .stage{padding:8px; gap:0}
+  .page-hint{display:none}
+  .scene{width:min(98vw, calc((100dvh - 16px) * 1.553)); aspect-ratio:8 / 5.15}
+
+  /* Structural resets: on very short screens the card can drop under
+     500px wide, which fires the portrait container block above. These
+     restore the landscape (row) arrangement wherever the two clash —
+     at wider landscape sizes they simply restate the desktop values. */
+  .front-inner{padding:5.2cqw 6.8cqw}
+  .id-body{flex-direction:row; gap:4.5cqw}
+  .photo-col{width:29cqw}
+  .fields{display:grid; grid-template-columns:1.08fr 1fr; gap:1.5cqw 2.6cqw; margin-top:2.4cqw; padding-top:1.6cqw; font-size:1.7cqw}
+  .sys-main{flex-direction:row; gap:3.4cqw; margin-top:2cqw}
+  .sys-nav{flex:0 0 38%; margin-bottom:2.8cqw; gap:.9cqw}
+  .status{flex:1 1 auto}
+  .deck-grid{grid-template-columns:repeat(4, 1fr); gap:2.4cqw}
+  .dealt-grid{grid-template-columns:repeat(auto-fill, minmax(19cqw, 1fr)); gap:2.4cqw}
+  .pcard.paper-card{width:min(27.5cqw, 100%)}
+  .scr-x{width:6.4cqw; height:6.4cqw; font-size:2.8cqw}
+
+  /* FRONT — same landscape ID arrangement, smallest type lifted */
+  .name{font-size:5.6cqw}
+  .role{font-size:2.35cqw}
+  .tagline{font-size:2.75cqw}
+  .id-title small{font-size:2cqw}
+  .photo-cap{font-size:2cqw}
+  .qr-cap{font-size:1.9cqw}
+  /* contact rows get a taller tap area without growing the card */
+  .fields .f{padding:.55cqw 0}
+
+  /* BACK — menu: roomier rows and status text */
+  .sys-title{font-size:4.4cqw}
+  .sys-title small{font-size:1.85cqw}
+  .sys-nav button{flex:1 1 0; min-height:38px; font-size:2.55cqw; padding:.9cqw 1.8cqw .9cqw 3.6cqw}
+  .sys-nav button .tag{font-size:1.6cqw}
+  .sys-quote{font-size:1.95cqw}
+  .status-head{font-size:2.4cqw}
+  .stat-rows{font-size:2.25cqw}
+  .desc-view .desc{font-size:2.45cqw; line-height:1.5}
+
+  /* BACK — screens: headers, decks, dealt cards, papers, about, modal */
+  .scr-title{font-size:4.6cqw}
+  .scr-title small{font-size:1.85cqw}
+  .scr-note{font-size:1.9cqw}
+  .deck{padding:2.6cqw 2.2cqw 5.8cqw}
+  .deck .d-symbol svg{width:7.6cqw; height:7.6cqw}
+  .deck .d-symbol img{height:7.6cqw}
+  .deck h3{font-size:3.2cqw; margin-top:1.4cqw}
+  .deck .d-stack{font-size:1.85cqw}
+  .deck .d-foot{font-size:1.8cqw; bottom:3cqw}
+  .corner b{font-size:3.1cqw}
+  .pcard-name{font-size:3cqw}
+  .pcard-stack{font-size:1.8cqw}
+  .pcard-meta{font-size:2.1cqw}
+  .pcard-summary{font-size:2.25cqw}
+  .pcard-details{font-size:1.8cqw}
+  .pcard.paper-card .pcard-fulltitle{font-size:1.9cqw}
+  .pcard.paper-card .pcard-summary{font-size:2cqw}
+  .about-card p{font-size:2.8cqw}
+  .modal-title{font-size:4.2cqw}
+  .modal-body{font-size:2.8cqw}
+  .rip-deck{width:24cqw}
+  .rip-symbol svg{width:10.5cqw; height:10.5cqw}
+  .rip-symbol img{height:10.5cqw}
+
+  /* PLAY — the arena fills the whole card face (see the PLAY block
+     above); the joystick parks on the arena's right side, centred
+     vertically in a side strip over the arena's edge — beside the
+     action instead of under it, clear of the ship. */
+  .game-hint{font-size:1.8cqw}
+  .joy-row{
+    position:absolute; right:.4cqw; top:50%; bottom:auto; transform:translateY(-50%);
+    padding-top:0; z-index:7; justify-content:center;
+  }
+  .game-hud{font-size:2.1cqw}
+  .game-big{font-size:4.6cqw}
+  .game-text{font-size:2.3cqw}
+  .game-btn{font-size:2.25cqw}
+  .game-save input{font-size:2.15cqw}
+  .lb-list{font-size:2.05cqw}
+  .lb-source{font-size:1.8cqw}
+}
+/* Landscape touch devices: the hint names the joystick, not the mouse. */
+@media (orientation:landscape) and (max-height:540px) and (max-width:1100px) and (pointer:coarse){
+  .hint-desk{display:none}
+  .hint-touch{display:inline}
+}
+
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.15s !important; transition-duration:.15s !important}
   .float,.page-hint{animation:none}
@@ -917,6 +1180,7 @@ a{color:inherit}
                   <img class="qr" src="data:image/png;base64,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AgAAABChBAAAACBCCQAAAECEEgAAAIAIJQAAAAARSgAAAAAilAAAAABEKAEAAACIUAIAAAAQoQQAAAAgQgkAAABAhBIAAACACCUAAAAAEUoAAAAAIpQAAAAARCgBAAAAiFACAAAAEKEEAAAAIEIJAAAAQIQSAAAAgAglAAAAABFKAAAAACKUAAAAAORy9gDTXW/3s0f4FVbt8+v5WPKcafOsMm1du75f09Y17R6uMu0+TzNtf1bNM+39WmXaPZx2f1bZdV272nWfd/2OTbPr+77ruqbxixIAAACACCUAAAAAEUoAAAAAIpQAAAAARCgBAAAAiFACAAAAEKEEAAAAIEIJAAAAQIQSAAAAgAglAAAAABFKAAAAACKUAAAAAEQoAQAAAIhQAgAAABChBAAAACBCCQAAAECEEgAAAIAIJQAAAAARSgAAAAAilAAAAABEKAEAAACIUAIAAAAQoQQAAAAgl7MH4N95PR9LnnO93Uc9Z5Vp86yy67qmWbXP097TVVati2O73kP355h9Pjbte7jree26rlWm7c+092JXzv138osSAAAAgAglAAAAABFKAAAAACKUAAAAAEQoAQAAAIhQAgAAABChBAAAACBCCQAAAECEEgAAAIAIJQAAAAARSgAAAAAilAAAAABEKAEAAACIUAIAAAAQoQQAAAAgQgkAAABAhBIAAACACCUAAAAAEUoAAAAAIpQAAAAARCgBAAAAiFACAAAAEKEEAAAAIB/fX59nz/ArXG/3s0f4w+v5OHsETrDqHq66P9Pei13tel7TvmPT3q9ppu3PtHmm2fV9t65j0+aZZtr+7Pr9gQn8ogQAAAAgQgkAAABAhBIAAACACCUAAAAAEUoAAAAAIpQAAAAARCgBAAAAiFACAAAAEKEEAAAAIEIJAAAAQIQSAAAAgAglAAAAABFKAAAAACKUAAAAAEQoAQAAAIhQAgAAABChBAAAACBCCQAAAECEEgAAAIAIJQAAAAARSgAAAAAilAAAAABEKAEAAADI5ewBfovX83H2CH+43u5LnmNdx6bNs8qqda0y7bx4j2nn5R6+x7T92fU7v4r34j3cn2O73p9d18WxXd/3afyiBAAAACBCCQAAAECEEgAAAIAIJQAAAAARSgAAAAAilAAAAABEKAEAAACIUAIAAAAQoQQAAAAgQgkAAABAhBIAAACACCUAAAAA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AAAAiFACAAAAEKEEAAAAIEIJAAAAQIQSAAAAgAglAAAAABFKAAAAACKUAAAAAEQoAQAAAIhQAgAAABChBAAAACBCCQAAAECEEgAAAIAIJQAAAAARSgAAAAAilAAAAABEKAEAAACIUAIAAAAQoQQAAAAgQgkAAABAhBIAAACACCUAAAAAEUoAAAAAIpQAAAAARCgBAAAAiFACAAAAEKEEAAAAIEIJAAAAQIQSAAAAgAglAAAAABFKAAAAACKUAAAAAEQoAQAAAIhQAgAAABChBAAAACBCCQAAAECEEgAAAIAIJQAAAAARSgAAAAAilAAAAABEKAEAAACIUAIAAAAQoQQAAAAgQgkAAABAhBIAAACACCUAAAAAEUoAAAAAIpQAAAAARCgBAAAAiFACAAAAEKEEAAAAIEIJAAAAQIQSAAAAgAglAAAAABFKAAAAACKUAAAAAEQoAQAAAIhQAgAAABChBAAAACBCCQAAAECEEgAAAIAIJQAAAAARSgAAAAAilAAAAABEKAEAAACIUAIAAAAQoQQAAAAgQgkAAABAhBIAAACACCUAAAAAEUoAAAAAIpQAAAAARCgBAAAAiFACAAAAEKEEAAAAIEIJAAAAQIQSAAAAgAglAAAAABFKAAAAACKUAAAAAEQoAQAAAIhQAgAAABChBAAAACD/D5BywcFyntibAAAAAElFTkSuQmCC" alt="QR code — scan to download the resume PDF" width="1464" height="1464"/>
                 </a>
                 <div>
+                  <a class="resume-link" href="https://docs.google.com/document/d/1AUPHLHxXWqKhIm_oaYljOaxVh7zBVMm8nNHogJyhFcE/export?format=pdf" data-nflip aria-label="Download Raad Al Ahnaf's resume as a PDF">RESUME</a>
                   <p class="qr-cap">SCAN FOR RESUME PDF</p>
                 </div>
               </div>
@@ -929,7 +1193,8 @@ a{color:inherit}
                 <button class="front-action projects" type="button" id="frontProjectsBtn" aria-label="View projects — flips the card to the Projects decks">Projects <span class="tag">Decks ›</span></button>
               </div>
               <!-- Barcode: visual element only — no link, nothing to scan.
-                   The QR is the card's only resume download element. -->
+                   The resume downloads live in the block beside it: the
+                   underlined RESUME text and the QR code. -->
               <div class="barcode" aria-hidden="true"><svg viewBox="0 0 131 40" preserveAspectRatio="none" fill="currentColor" focusable="false" aria-hidden="true"><rect x="0.0" y="0" width="4" height="40"/><rect x="5.0" y="0" width="1" height="40"/><rect x="8.0" y="0" width="1" height="40"/><rect x="11.0" y="0" width="1" height="40"/><rect x="13.0" y="0" width="4" height="40"/><rect x="18.0" y="0" width="3" height="40"/><rect x="24.0" y="0" width="1" height="40"/><rect x="26.0" y="0" width="1" height="40"/><rect x="29.0" y="0" width="1" height="40"/><rect x="31.0" y="0" width="3" height="40"/><rect x="36.0" y="0" width="4" height="40"/><rect x="43.0" y="0" width="1" height="40"/><rect x="47.0" y="0" width="3" height="40"/><rect x="52.0" y="0" width="1" height="40"/><rect x="55.0" y="0" width="4" height="40"/><rect x="62.0" y="0" width="2" height="40"/><rect x="66.0" y="0" width="1" height="40"/><rect x="69.0" y="0" width="2" height="40"/><rect x="72.0" y="0" width="1" height="40"/><rect x="76.0" y="0" width="1" height="40"/><rect x="79.0" y="0" width="2" height="40"/><rect x="83.0" y="0" width="1" height="40"/><rect x="87.0" y="0" width="3" height="40"/><rect x="91.0" y="0" width="2" height="40"/><rect x="94.0" y="0" width="3" height="40"/><rect x="99.0" y="0" width="4" height="40"/><rect x="105.0" y="0" width="3" height="40"/><rect x="110.0" y="0" width="4" height="40"/><rect x="115.0" y="0" width="1" height="40"/><rect x="118.0" y="0" width="2" height="40"/><rect x="121.0" y="0" width="1" height="40"/><rect x="123.0" y="0" width="2" height="40"/><rect x="127.0" y="0" width="2" height="40"/></svg></div>
             </div>
           </div>
@@ -949,7 +1214,7 @@ a{color:inherit}
                   <button type="button" data-item="projects"><span class="sq">■</span> Projects <span class="tag">Deck</span></button>
                   <button type="button" data-item="papers"><span class="sq">■</span> Papers <span class="tag">Intel</span></button>
                   <button type="button" data-item="about"><span class="sq">■</span> About <span class="tag">Unit</span></button>
-                  <button type="button" data-item="play"><span class="sq">■</span> Play <span class="tag">Locked</span></button>
+                  <button type="button" data-item="play"><span class="sq">■</span> Play <span class="tag">Arcade</span></button>
                   <button type="button" data-item="contact"><span class="sq">■</span> Contact <span class="tag">Front</span></button>
                   <p class="sys-quote">Glory to Mankind</p>
                 </nav>
@@ -1053,6 +1318,63 @@ a{color:inherit}
               </div>
             </div>
 
+            <!-- SCREEN: PLAY — Star Deck, an endless auto-fire shooter.
+                 data-nflip: taps and drags anywhere in the game screen
+                 (arena, joystick, overlays) are the game's, never the
+                 card's flip handler. -->
+            <div class="screen" id="screenPlay" data-nflip>
+              <header class="scr-head">
+                <h3 class="scr-title">PLAY<small>STAR DECK · ENDLESS SHOOTER</small></h3>
+                <button class="scr-x" type="button" data-goto="menu" aria-label="Back to system menu">✕</button>
+              </header>
+              <div class="game-hud" aria-label="Game status">
+                <span>Score <b id="hudScore">000000</b></span>
+                <span class="hud-lives">Hull <i class="life-pip" id="lifePip0"></i><i class="life-pip" id="lifePip1"></i><i class="life-pip" id="lifePip2"></i></span>
+                <span>Time <b id="hudTime">0:00</b></span>
+                <span>Lv <b id="hudLevel">1</b></span>
+              </div>
+              <div class="game-wrap" id="gameWrap">
+                <canvas id="gameCanvas" aria-label="Star Deck game arena"></canvas>
+
+                <div class="game-overlay show" id="ovReady">
+                  <div class="game-panel">
+                    <p class="game-kicker">Star Deck</p>
+                    <h4 class="game-big">DEFEND THE SECTOR</h4>
+                    <p class="game-text">Hostile ships and meteors are inbound from every direction. Your cannon fires straight ahead from the nose — steer the ship to aim. Three hull points. Survive as long as you can.</p>
+                    <p class="game-best" id="readyBest"></p>
+                    <div class="game-btnrow">
+                      <button class="game-btn primary" type="button" id="gameStartBtn">Launch</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="game-overlay" id="ovOver">
+                  <div class="game-panel">
+                    <p class="game-kicker">Run terminated</p>
+                    <h4 class="game-big">GAME OVER</h4>
+                    <p class="game-final">Score <b id="finalScore">0</b> · Survived <b id="finalTime">0:00</b></p>
+                    <form class="game-save" id="scoreForm">
+                      <input id="scoreName" type="text" maxlength="10" placeholder="CALLSIGN" autocomplete="off" aria-label="Your callsign for the leaderboard"/>
+                      <button class="game-btn primary" type="submit">Save score</button>
+                    </form>
+                    <p class="game-saved" id="scoreSaved" hidden>Logged to the leaderboard.</p>
+                    <p class="lb-source" id="lbSource" aria-live="polite"></p>
+                    <ol class="lb-list" id="lbList"></ol>
+                    <div class="game-btnrow">
+                      <button class="game-btn primary" type="button" id="againBtn">Play again</button>
+                      <button class="game-btn ghost" type="button" data-goto="menu">Menu</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="joy-row">
+                <div class="joy-base" id="joyBase" role="img" aria-label="Movement joystick">
+                  <div class="joy-knob" id="joyKnob"></div>
+                </div>
+              </div>
+              <p class="game-hint"><span class="hint-desk">Mouse or WASD / arrow keys to steer — cannon fires straight ahead</span><span class="hint-touch">Drag the joystick to steer — cannon fires straight ahead</span></p>
+            </div>
+
           </div>
 
           <!-- deck-opening / ripping overlay -->
@@ -1142,12 +1464,15 @@ document.getElementById('frontProjectsBtn').addEventListener('click', function(e
 });
 
 /* ---------- Back-face screens: one at a time, inside the card ---------- */
-var SCREENS={menu:'screenMenu', projects:'screenProjects', dealt:'screenDealt', papers:'screenPapers', about:'screenAbout'};
+var SCREENS={menu:'screenMenu', projects:'screenProjects', dealt:'screenDealt', papers:'screenPapers', about:'screenAbout', play:'screenPlay'};
 function showScreen(name){
   Object.keys(SCREENS).forEach(function(k){
     document.getElementById(SCREENS[k]).classList.toggle('is-active', k===name);
   });
   closeModal();
+  /* Leaving the Play screen always stops the game loop (stopGame is
+     declared with the game code below and hoisted). */
+  if(name!=='play') stopGame();
 }
 Array.prototype.forEach.call(document.querySelectorAll('[data-goto]'), function(b){
   b.addEventListener('click', function(){ showScreen(b.getAttribute('data-goto')); });
@@ -1163,8 +1488,8 @@ var ITEMS={
     desc:'Papers and research: Green_FedDTI, the federated fine-tuning paper for drug sensitivity prediction. Flip its card for the summary, or open the details.'},
   about:{head:'ABOUT', sub:'UNIT FILE',
     desc:'The unit file: who Raad is, what he is studying, and the stack behind the builds — ML, embedded systems, and everything between molecules and circuit boards.'},
-  play:{head:'PLAY', sub:'LOCKED',
-    desc:'A game easter egg, planned for a later version. This button does nothing — for now.'},
+  play:{head:'PLAY', sub:'STAR DECK',
+    desc:'Star Deck: an endless shooter inside the card. Hostile ships and meteors close in from every direction and your cannon fires straight ahead — you aim by steering. Three hull points, and the leaderboard keeps your best runs.'},
   contact:{head:'CONTACT', sub:'RETURN',
     desc:'Flip back to the front of the card — email, GitHub, LinkedIn and the resume QR all live there.'}
 };
@@ -1207,8 +1532,8 @@ Array.prototype.forEach.call(nav.querySelectorAll('button'), function(b){
     if(key==='projects') showScreen('projects');
     else if(key==='papers') showScreen('papers');
     else if(key==='about') showScreen('about');
+    else if(key==='play'){ showScreen('play'); enterGame(); }
     else if(key==='contact') setFlipped(false);
-    /* Play stays inert by design — a v2 easter egg. */
   });
 });
 nav.addEventListener('mouseleave', resetPanel);
@@ -1442,6 +1767,628 @@ wireCard(paperCard, function(){
   openModal({kicker:PAPER.kicker, title:PAPER.title, stack:PAPER.stack,
     body:PAPER.body, url:PAPER.url, urlLabel:PAPER.urlLabel});
 });
+
+/* ---------- PLAY — Star Deck: endless auto-fire shooter ----------
+   Hostile ships and meteors spawn from all four edges at random
+   positions and home in on the player. The cannon auto-fires
+   straight ahead, in the direction the ship is facing — the ship
+   turns toward its movement direction, so the player aims by
+   steering; enemy ships shoot back, meteors only hurt on impact. Three hull points, two seconds of
+   invulnerability after a hit, and a difficulty ramp — spawn rate,
+   enemy speed and return fire all climb with the clock. Desktop
+   steers with the mouse (the ship follows the pointer in the arena)
+   or WASD / arrow keys; touch devices get the joystick under the
+   arena. Scores go to the shared Supabase leaderboard (see the
+   leaderboard block below); localStorage is kept only as a fallback
+   when Supabase is unreachable. */
+var gCanvas=document.getElementById('gameCanvas'),
+    gtx=gCanvas.getContext('2d'),
+    gameWrap=document.getElementById('gameWrap'),
+    hudScoreEl=document.getElementById('hudScore'),
+    hudTimeEl=document.getElementById('hudTime'),
+    hudLevelEl=document.getElementById('hudLevel'),
+    hudPips=[document.getElementById('lifePip0'),document.getElementById('lifePip1'),document.getElementById('lifePip2')],
+    ovReady=document.getElementById('ovReady'),
+    ovOver=document.getElementById('ovOver');
+var G={ state:'idle', raf:0, last:0, t:0, score:0, lives:3, level:1,
+  spawnIn:0, fireIn:0, invuln:0, hitFlash:0,
+  player:{x:0,y:0,vx:0,vy:0,r:11,angle:-Math.PI/2,moving:false},
+  enemies:[], bullets:[], ebullets:[], parts:[], stars:[],
+  keys:{}, mouse:{x:0,y:0,active:false}, joy:{x:0,y:0,active:false},
+  W:0, H:0 };
+
+function fmtTime(s){
+  s=Math.max(0, Math.floor(s));
+  var m=Math.floor(s/60), ss=s%60;
+  return m+':'+(ss<10?'0':'')+ss;
+}
+function sizeGame(){
+  var rect=gameWrap.getBoundingClientRect();
+  if(rect.width<10||rect.height<10) return;
+  var dpr=Math.min(window.devicePixelRatio||1, 2);
+  G.W=rect.width; G.H=rect.height;
+  gCanvas.width=Math.round(rect.width*dpr);
+  gCanvas.height=Math.round(rect.height*dpr);
+  gtx.setTransform(dpr,0,0,dpr,0,0);
+  G.stars=[];
+  var n=Math.round(rect.width*rect.height/8500), i;
+  for(i=0;i<n;i++) G.stars.push({x:Math.random()*G.W, y:Math.random()*G.H, r:Math.random()*1.3+0.4, s:6+Math.random()*16, a:0.25+Math.random()*0.5});
+  G.player.x=Math.min(Math.max(G.player.x||G.W/2, 14), G.W-14);
+  G.player.y=Math.min(Math.max(G.player.y||G.H/2, 14), G.H-14);
+}
+function updateHUD(){
+  hudScoreEl.textContent=('000000'+G.score).slice(-6);
+  hudTimeEl.textContent=fmtTime(G.t);
+  hudLevelEl.textContent=G.level;
+  for(var i=0;i<3;i++) hudPips[i].classList.toggle('off', i>=G.lives);
+}
+function showOverlay(which){
+  ovReady.classList.toggle('show', which==='ready');
+  ovOver.classList.toggle('show', which==='over');
+}
+function resetRun(){
+  G.t=0; G.score=0; G.lives=3; G.level=1;
+  G.spawnIn=0.7; G.fireIn=0.3; G.invuln=0; G.hitFlash=0;
+  G.enemies=[]; G.bullets=[]; G.ebullets=[]; G.parts=[];
+  G.player.x=G.W/2; G.player.y=G.H/2; G.player.vx=0; G.player.vy=0;
+  G.player.angle=-Math.PI/2; G.player.moving=false;
+  updateHUD();
+}
+function enterGame(){
+  sizeGame();
+  resetRun();
+  G.state='ready';
+  showOverlay('ready');
+  var best=loadScores()[0];
+  var readyBestEl=document.getElementById('readyBest');
+  readyBestEl.textContent = best
+    ? ('Best run — '+best.n+' · '+best.s+' pts · '+best.t)
+    : 'No runs logged yet. Set the first score.';
+  /* Shared best by default: replace the local best with the global
+     top score as soon as Supabase answers; on any error the local
+     text above simply stays. */
+  fetchSharedScores().then(function(shared){
+    if(shared && shared.length){
+      var top=shared[0];
+      readyBestEl.textContent='Top shared score — '+top.n+' · '+top.s+' pts'+(top.d ? ' · '+top.d : '');
+    } else if(shared){
+      readyBestEl.textContent='No shared scores yet. Set the first score.';
+    }
+  }).catch(function(){});
+  startLoop();
+}
+function startLoop(){
+  if(G.raf) return;
+  G.last=0;
+  G.raf=requestAnimationFrame(gameLoop);
+}
+function stopGame(){
+  G.state='idle';
+  if(G.raf){ cancelAnimationFrame(G.raf); G.raf=0; }
+  G.keys={};
+  G.joy.active=false; G.mouse.active=false;
+}
+function startRun(){
+  sizeGame();
+  resetRun();
+  G.state='playing';
+  showOverlay('none');
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+}
+function gameLoop(ts){
+  if(G.state==='idle'){ G.raf=0; return; }
+  G.raf=requestAnimationFrame(gameLoop);
+  if(!G.last) G.last=ts;
+  var dt=Math.min(0.033, (ts-G.last)/1000 || 0);
+  G.last=ts;
+  if(G.state==='playing') updateGame(dt);
+  else driftStars(dt);
+  drawGame();
+}
+function driftStars(dt){
+  for(var i=0;i<G.stars.length;i++){
+    var s=G.stars[i];
+    s.y+=s.s*dt;
+    if(s.y>G.H+2){ s.y=-2; s.x=Math.random()*G.W; }
+  }
+}
+function spawnEnemy(){
+  var edge=Math.floor(Math.random()*4), m=36, x=0, y=0;
+  if(edge===0){ x=Math.random()*G.W; y=-m; }
+  else if(edge===1){ x=G.W+m; y=Math.random()*G.H; }
+  else if(edge===2){ x=Math.random()*G.W; y=G.H+m; }
+  else { x=-m; y=Math.random()*G.H; }
+  var diff=1+Math.min(1.7, G.t*0.012);
+  if(Math.random()<0.35){
+    /* meteor: no gun, three hits to break, hurts on impact */
+    var a=Math.atan2(G.player.y-y, G.player.x-x)+(Math.random()-0.5)*0.6,
+        sp=(30+Math.random()*24)*diff, pts=[], i;
+    for(i=0;i<9;i++) pts.push({a:i/9*6.2832, f:0.78+Math.random()*0.34});
+    G.enemies.push({kind:'meteor', x:x, y:y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp,
+      r:13+Math.random()*11, hp:3, rot:Math.random()*6.28, vr:(Math.random()-0.5)*1.8, pts:pts, score:50});
+  } else {
+    G.enemies.push({kind:'ship', x:x, y:y, sp:(44+Math.random()*26)*diff,
+      r:11, hp:1, angle:0, wob:Math.random()*6.28, fireIn:1.1+Math.random()*1.3, score:100});
+  }
+}
+function explode(x, y, color){
+  for(var i=0;i<12;i++){
+    var a=Math.random()*6.2832, sp=40+Math.random()*130, lf=0.35+Math.random()*0.35;
+    G.parts.push({x:x, y:y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, life:lf, max:lf, color:color, size:2+Math.random()*2.4});
+  }
+}
+function movePlayer(dt){
+  var p=G.player, dx=0, dy=0, speed=255;
+  if(G.keys['w']||G.keys['arrowup']) dy-=1;
+  if(G.keys['s']||G.keys['arrowdown']) dy+=1;
+  if(G.keys['a']||G.keys['arrowleft']) dx-=1;
+  if(G.keys['d']||G.keys['arrowright']) dx+=1;
+  if(dx||dy){
+    var m=Math.hypot(dx,dy);
+    p.vx=dx/m*speed; p.vy=dy/m*speed; p.moving=true;
+  } else if(G.joy.active){
+    p.vx=G.joy.x*speed; p.vy=G.joy.y*speed; p.moving=true;
+  } else if(G.mouse.active){
+    /* Mouse steering: the ship flies to the pointer inside the arena,
+       easing off as it arrives so it settles instead of jittering. */
+    var mx=G.mouse.x-p.x, my=G.mouse.y-p.y, dist=Math.hypot(mx,my);
+    if(dist>5){
+      var sp=speed*Math.min(1, dist/46);
+      p.vx=mx/dist*sp; p.vy=my/dist*sp; p.moving=true;
+    } else { p.vx=0; p.vy=0; p.moving=false; }
+  } else { p.vx=0; p.vy=0; p.moving=false; }
+  p.x+=p.vx*dt; p.y+=p.vy*dt;
+  p.x=Math.min(Math.max(p.x, p.r+2), G.W-p.r-2);
+  p.y=Math.min(Math.max(p.y, p.r+2), G.H-p.r-2);
+  /* Facing: the ship turns toward the way it is moving — keyboard
+     direction, joystick direction, or toward the mouse pointer —
+     and the cannon only ever fires along this facing. When the
+     ship is settled on the pointer it still turns to face it;
+     otherwise it keeps its last heading. */
+  if(p.moving){
+    p.angle=Math.atan2(p.vy, p.vx);
+  } else if(G.mouse.active){
+    var fdx=G.mouse.x-p.x, fdy=G.mouse.y-p.y;
+    if(Math.hypot(fdx, fdy)>6) p.angle=Math.atan2(fdy, fdx);
+  }
+}
+function updateGame(dt){
+  G.t+=dt;
+  G.level=1+Math.floor(G.t/25);
+  if(G.invuln>0) G.invuln-=dt;
+  if(G.hitFlash>0) G.hitFlash-=dt*1.8;
+  driftStars(dt);
+  /* spawn pressure climbs with the clock */
+  var interval=Math.max(0.34, 1.05-G.t*0.011);
+  G.spawnIn-=dt;
+  while(G.spawnIn<=0){ spawnEnemy(); G.spawnIn+=interval; }
+  movePlayer(dt);
+  /* auto-fire: no aiming assist — bullets leave the nose travelling
+     straight along the ship's facing, so they can only hit what the
+     ship is pointing at. Steering is the aiming. */
+  G.fireIn-=dt;
+  if(G.fireIn<=0){
+    var fa=G.player.angle;
+    G.bullets.push({x:G.player.x+Math.cos(fa)*14, y:G.player.y+Math.sin(fa)*14, vx:Math.cos(fa)*470, vy:Math.sin(fa)*470, r:3});
+    G.fireIn=0.17;
+  }
+  updateEnemies(dt);
+  updateBullets(dt);
+  updateParts(dt);
+  updateHUD();
+}
+function updateEnemies(dt){
+  var p=G.player, i, e, a, d;
+  for(i=G.enemies.length-1;i>=0;i--){
+    e=G.enemies[i];
+    if(e.kind==='ship'){
+      a=Math.atan2(p.y-e.y, p.x-e.x);
+      e.angle=a;
+      var wob=Math.sin(G.t*2.3+e.wob)*17;
+      e.x+=(Math.cos(a)*e.sp+Math.cos(a+Math.PI/2)*wob)*dt;
+      e.y+=(Math.sin(a)*e.sp+Math.sin(a+Math.PI/2)*wob)*dt;
+      e.fireIn-=dt;
+      if(e.fireIn<=0 && e.x>-10 && e.x<G.W+10 && e.y>-10 && e.y<G.H+10){
+        G.ebullets.push({x:e.x+Math.cos(a)*12, y:e.y+Math.sin(a)*12, vx:Math.cos(a)*178, vy:Math.sin(a)*178, r:3.4});
+        var base=Math.max(1.3, 2.35-G.t*0.009);
+        e.fireIn=base+Math.random()*0.8;
+      }
+    } else {
+      e.x+=e.vx*dt; e.y+=e.vy*dt; e.rot+=e.vr*dt;
+    }
+    if(G.invuln<=0 && G.state==='playing'){
+      d=Math.hypot(e.x-p.x, e.y-p.y);
+      if(d<e.r+p.r-3){
+        explode(e.x, e.y, e.kind==='ship' ? '#cf6a55' : '#a3a094');
+        G.enemies.splice(i,1);
+        loseLife();
+        continue;
+      }
+    }
+    if(e.x<-90||e.x>G.W+90||e.y<-90||e.y>G.H+90) G.enemies.splice(i,1);
+  }
+}
+function updateBullets(dt){
+  var i, j, b, e, eb;
+  for(i=G.bullets.length-1;i>=0;i--){
+    b=G.bullets[i];
+    b.x+=b.vx*dt; b.y+=b.vy*dt;
+    if(b.x<-20||b.x>G.W+20||b.y<-20||b.y>G.H+20){ G.bullets.splice(i,1); continue; }
+    for(j=G.enemies.length-1;j>=0;j--){
+      e=G.enemies[j];
+      if(Math.hypot(e.x-b.x, e.y-b.y)<e.r+b.r){
+        G.bullets.splice(i,1);
+        e.hp-=1;
+        if(e.hp<=0){
+          G.score+=e.score;
+          explode(e.x, e.y, e.kind==='ship' ? '#cf6a55' : '#a3a094');
+          G.enemies.splice(j,1);
+        }
+        break;
+      }
+    }
+  }
+  for(i=G.ebullets.length-1;i>=0;i--){
+    eb=G.ebullets[i];
+    eb.x+=eb.vx*dt; eb.y+=eb.vy*dt;
+    if(eb.x<-20||eb.x>G.W+20||eb.y<-20||eb.y>G.H+20){ G.ebullets.splice(i,1); continue; }
+    if(G.invuln<=0 && G.state==='playing' && Math.hypot(eb.x-G.player.x, eb.y-G.player.y)<eb.r+G.player.r-2){
+      G.ebullets.splice(i,1);
+      loseLife();
+    }
+  }
+}
+function updateParts(dt){
+  for(var i=G.parts.length-1;i>=0;i--){
+    var p=G.parts[i];
+    p.x+=p.vx*dt; p.y+=p.vy*dt; p.vx*=0.92; p.vy*=0.92; p.life-=dt;
+    if(p.life<=0) G.parts.splice(i,1);
+  }
+}
+function loseLife(){
+  if(G.state!=='playing') return;
+  G.lives-=1;
+  G.hitFlash=0.5; G.invuln=2;
+  explode(G.player.x, G.player.y, '#e8e6df');
+  /* the shockwave clears whatever was crowding the ship, so the two
+     seconds of invulnerability are a real chance to escape */
+  for(var i=G.enemies.length-1;i>=0;i--){
+    var e=G.enemies[i];
+    if(Math.hypot(e.x-G.player.x, e.y-G.player.y)<86){
+      explode(e.x, e.y, '#a3a094');
+      G.enemies.splice(i,1);
+    }
+  }
+  G.ebullets=[];
+  updateHUD();
+  if(G.lives<=0) gameOver();
+}
+function gameOver(){
+  G.state='over';
+  document.getElementById('finalScore').textContent=G.score;
+  document.getElementById('finalTime').textContent=fmtTime(G.t);
+  document.getElementById('scoreForm').hidden=false;
+  document.getElementById('scoreSaved').hidden=true;
+  document.getElementById('scoreName').value='';
+  renderLB(null);
+  showOverlay('over');
+}
+function drawGame(){
+  var c=gtx, W=G.W, H=G.H, i, s, b, eb, pt;
+  if(!W||!H) return;
+  c.clearRect(0,0,W,H);
+  c.fillStyle='#e8e6df';
+  for(i=0;i<G.stars.length;i++){
+    s=G.stars[i];
+    c.globalAlpha=s.a;
+    c.fillRect(s.x, s.y, s.r, s.r);
+  }
+  c.globalAlpha=1;
+  c.fillStyle='#e08a76';
+  for(i=0;i<G.ebullets.length;i++){
+    eb=G.ebullets[i];
+    c.beginPath(); c.arc(eb.x, eb.y, eb.r, 0, 6.2832); c.fill();
+  }
+  c.strokeStyle='#e8e6df'; c.lineWidth=3; c.lineCap='round';
+  c.beginPath();
+  for(i=0;i<G.bullets.length;i++){
+    b=G.bullets[i];
+    c.moveTo(b.x, b.y);
+    c.lineTo(b.x-b.vx*0.016, b.y-b.vy*0.016);
+  }
+  c.stroke();
+  for(i=0;i<G.enemies.length;i++) drawEnemy(G.enemies[i]);
+  if(G.state!=='over') drawPlayer();
+  for(i=0;i<G.parts.length;i++){
+    pt=G.parts[i];
+    c.globalAlpha=Math.max(0, pt.life/pt.max);
+    c.fillStyle=pt.color;
+    c.fillRect(pt.x-pt.size/2, pt.y-pt.size/2, pt.size, pt.size);
+  }
+  c.globalAlpha=1;
+  if(G.hitFlash>0){
+    c.fillStyle='rgba(198,70,50,'+(Math.max(0,G.hitFlash)*0.5)+')';
+    c.fillRect(0,0,W,H);
+  }
+}
+function drawPlayer(){
+  var c=gtx, p=G.player;
+  c.save();
+  c.translate(p.x, p.y);
+  if(G.invuln>0 && G.state==='playing' && Math.floor(G.invuln*14)%2===0) c.globalAlpha=0.3;
+  c.rotate(p.angle);
+  if(p.moving){
+    c.fillStyle='rgba(232,230,223,.45)';
+    var f=6+Math.random()*5;
+    c.beginPath();
+    c.moveTo(-9, 3.4); c.lineTo(-9-f, 0); c.lineTo(-9, -3.4);
+    c.closePath(); c.fill();
+  }
+  c.fillStyle='#e8e6df';
+  c.beginPath();
+  c.moveTo(15, 0);
+  c.lineTo(-4, 4.8); c.lineTo(-10, 10.5); c.lineTo(-6.5, 10.5); c.lineTo(-3, 6);
+  c.lineTo(-3, -6); c.lineTo(-6.5, -10.5); c.lineTo(-10, -10.5); c.lineTo(-4, -4.8);
+  c.closePath(); c.fill();
+  c.fillStyle='#141416';
+  c.beginPath(); c.arc(3, 0, 2.6, 0, 6.2832); c.fill();
+  c.restore();
+}
+function drawEnemy(e){
+  var c=gtx, i, pt;
+  c.save();
+  c.translate(e.x, e.y);
+  if(e.kind==='ship'){
+    c.rotate(e.angle||0);
+    c.fillStyle='#cf6a55';
+    c.beginPath();
+    c.moveTo(12, 0);
+    c.lineTo(-3, 4.2); c.lineTo(-9, 8.5); c.lineTo(-6, 0); c.lineTo(-9, -8.5); c.lineTo(-3, -4.2);
+    c.closePath(); c.fill();
+    c.fillStyle='#141416';
+    c.beginPath(); c.arc(1.5, 0, 2.2, 0, 6.2832); c.fill();
+  } else {
+    c.rotate(e.rot);
+    c.fillStyle = e.hp>=3 ? '#55534b' : (e.hp===2 ? '#4a463f' : '#3f3c35');
+    c.strokeStyle='#a3a094'; c.lineWidth=1.4;
+    c.beginPath();
+    for(i=0;i<e.pts.length;i++){
+      pt=e.pts[i];
+      var px=Math.cos(pt.a)*e.r*pt.f, py=Math.sin(pt.a)*e.r*pt.f;
+      if(i===0) c.moveTo(px, py); else c.lineTo(px, py);
+    }
+    c.closePath(); c.fill(); c.stroke();
+    c.fillStyle='rgba(0,0,0,.28)';
+    c.beginPath(); c.arc(e.r*0.3, e.r*0.15, e.r*0.2, 0, 6.2832); c.fill();
+    c.beginPath(); c.arc(-e.r*0.35, -e.r*0.3, e.r*0.14, 0, 6.2832); c.fill();
+  }
+  c.restore();
+}
+
+/* ---------- Leaderboard: shared scores in Supabase ----------
+   Primary store is the Supabase `leaderboard` table (columns
+   name / score / created_at), read and written through its REST
+   API with the publishable key — safe to ship in a static page.
+   The shared top 8 is shown by default. localStorage is kept
+   only as a fallback: it is read and written solely when a
+   Supabase request fails (offline, blocked, or an error status),
+   so a run is never lost just because the network is down. */
+var SB_URL='https://cehhgfevxmpypogjxmzp.supabase.co',
+    SB_KEY='sb_publishable_6vHZiyUy9rmK2mIt-OUw4Q_LV-bzvFc',
+    SB_ENDPOINT=SB_URL+'/rest/v1/leaderboard';
+function sbHeaders(extra){
+  var h={'apikey':SB_KEY, 'Authorization':'Bearer '+SB_KEY, 'Content-Type':'application/json'};
+  if(extra) for(var k in extra) h[k]=extra[k];
+  return h;
+}
+function fmtScoreDate(iso){
+  if(!iso) return '';
+  var d=new Date(iso);
+  if(isNaN(d.getTime())) return '';
+  try{
+    return d.toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'});
+  }catch(e){
+    return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+  }
+}
+/* Fetch the shared top 8, normalised to {n, s, d, raw}.
+   Resolves with the list; rejects on any network / HTTP error so
+   callers can fall back to the local board. */
+function fetchSharedScores(){
+  if(!window.fetch) return Promise.reject(new Error('fetch unavailable'));
+  return fetch(SB_ENDPOINT+'?select=name,score,created_at&order=score.desc,created_at.asc&limit=8',
+    {method:'GET', headers:sbHeaders()}).then(function(res){
+    if(!res.ok) throw new Error('Supabase read failed: '+res.status);
+    return res.json();
+  }).then(function(rows){
+    if(!Array.isArray(rows)) throw new Error('Unexpected leaderboard response');
+    return rows.map(function(r){
+      return {n:String(r.name||'ACE'), s:Number(r.score)||0, d:fmtScoreDate(r.created_at), raw:String(r.created_at||'')};
+    });
+  });
+}
+/* Insert one run into the shared table. Resolves with the stored
+   row (normalised, including its server date); rejects on error. */
+function insertSharedScore(name, score){
+  if(!window.fetch) return Promise.reject(new Error('fetch unavailable'));
+  return fetch(SB_ENDPOINT, {
+    method:'POST',
+    headers:sbHeaders({'Prefer':'return=representation'}),
+    body:JSON.stringify({name:name, score:score})
+  }).then(function(res){
+    if(!res.ok) throw new Error('Supabase insert failed: '+res.status);
+    return res.json();
+  }).then(function(rows){
+    var r=Array.isArray(rows) ? rows[0] : rows;
+    if(!r) return {n:name, s:score, d:fmtScoreDate(new Date().toISOString()), raw:''};
+    return {n:String(r.name||name), s:Number(r.score)||score, d:fmtScoreDate(r.created_at), raw:String(r.created_at||'')};
+  });
+}
+
+/* ----- Local fallback board (localStorage) ----- */
+var LB_KEY='raad-stardeck-scores-v1', lbCache=null;
+function loadScores(){
+  if(lbCache) return lbCache;
+  try{
+    var raw=localStorage.getItem(LB_KEY);
+    lbCache=raw ? JSON.parse(raw) : [];
+  }catch(e){ lbCache=[]; }
+  if(!Array.isArray(lbCache)) lbCache=[];
+  return lbCache;
+}
+function saveLocalScore(entry){
+  var list=loadScores().slice();
+  list.push(entry);
+  list.sort(function(x, y){ return y.s-x.s; });
+  list=list.slice(0, 8);
+  lbCache=list;
+  try{ localStorage.setItem(LB_KEY, JSON.stringify(list)); }catch(err){}
+  return list;
+}
+function setLbSource(mode){
+  var el=document.getElementById('lbSource');
+  if(!el) return;
+  if(mode==='loading') el.innerHTML='Loading <b>shared leaderboard</b>…';
+  else if(mode==='shared') el.innerHTML='<b>Shared leaderboard</b> · Top 8 worldwide';
+  else if(mode==='local') el.innerHTML='<b>Local leaderboard</b> · Shared board unreachable — this device only';
+  else el.textContent='';
+}
+function paintLB(list, highlight, emptyText){
+  var ul=document.getElementById('lbList');
+  ul.innerHTML='';
+  if(!list.length){
+    var empty=document.createElement('li');
+    empty.className='lb-empty';
+    empty.textContent=emptyText||'No runs logged yet — yours is the first.';
+    ul.appendChild(empty);
+    return;
+  }
+  list.forEach(function(en, idx){
+    var li=document.createElement('li');
+    /* Shared rows are matched by value (name + score + server date);
+       local rows by object identity, as before. */
+    var isMe = highlight && (en===highlight ||
+      (highlight.raw!==undefined && en.raw!==undefined && en.n===highlight.n && en.s===highlight.s && en.raw===highlight.raw));
+    if(isMe) li.className='me';
+    var rk=document.createElement('span'); rk.className='rk'; rk.textContent=(idx+1)+'.';
+    var nm=document.createElement('span'); nm.className='nm'; nm.textContent=en.n;
+    var sc=document.createElement('span'); sc.className='sc'; sc.textContent=en.s;
+    li.appendChild(rk); li.appendChild(nm);
+    if(en.d!==undefined){
+      var dt=document.createElement('span'); dt.className='dt'; dt.textContent=en.d;
+      li.appendChild(dt);
+    } else {
+      var tm=document.createElement('span'); tm.className='tm'; tm.textContent=en.t;
+      li.appendChild(tm);
+    }
+    li.appendChild(sc);
+    ul.appendChild(li);
+  });
+}
+function renderLocalLB(highlight){
+  setLbSource('local');
+  paintLB(loadScores().slice(0, 8), highlight, 'No runs logged yet — yours is the first.');
+}
+/* Show the shared board by default; fall back to local on error. */
+function renderLB(highlight){
+  setLbSource('loading');
+  paintLB([], null, 'Loading shared scores…');
+  fetchSharedScores().then(function(shared){
+    setLbSource('shared');
+    paintLB(shared, highlight, 'No shared scores yet — yours is the first.');
+  }).catch(function(){
+    renderLocalLB(highlight);
+  });
+}
+document.getElementById('scoreForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  var form=this;
+  var name=document.getElementById('scoreName').value.replace(/\s+/g,' ').replace(/^\s+|\s+$/g,'').slice(0,10).toUpperCase() || 'ACE';
+  var score=G.score, btn=form.querySelector('button[type="submit"]');
+  if(btn) btn.disabled=true;
+  setLbSource('loading');
+  insertSharedScore(name, score).then(function(saved){
+    form.hidden=true;
+    var savedEl=document.getElementById('scoreSaved');
+    savedEl.textContent='Logged to the shared leaderboard.';
+    savedEl.hidden=false;
+    /* Re-fetch so the board shows the authoritative top 8,
+       ordered by score, with the new run highlighted. */
+    return fetchSharedScores().then(function(shared){
+      setLbSource('shared');
+      paintLB(shared, saved, 'No shared scores yet — yours is the first.');
+    }).catch(function(){
+      /* Insert landed but the re-read failed: show the saved run
+         on its own rather than dropping back to stale local data. */
+      setLbSource('shared');
+      paintLB([saved], saved);
+    });
+  }).catch(function(){
+    /* Supabase unreachable or errored: keep the run locally. */
+    var entry={n:name, s:score, t:fmtTime(G.t)};
+    saveLocalScore(entry);
+    form.hidden=true;
+    var savedEl2=document.getElementById('scoreSaved');
+    savedEl2.textContent='Saved locally — shared board was unreachable.';
+    savedEl2.hidden=false;
+    renderLocalLB(entry);
+  }).then(function(){
+    if(btn) btn.disabled=false;
+  });
+});
+
+/* ---------- Game controls: buttons, keyboard, mouse, joystick ---------- */
+document.getElementById('gameStartBtn').addEventListener('click', function(){ startRun(); this.blur(); });
+document.getElementById('againBtn').addEventListener('click', function(){ startRun(); this.blur(); });
+document.addEventListener('keydown', function(e){
+  if(G.state==='idle') return;
+  var tag=e.target && e.target.tagName;
+  if(tag==='INPUT'||tag==='TEXTAREA') return;
+  var k=(e.key||'').toLowerCase();
+  if(k==='arrowup'||k==='arrowdown'||k==='arrowleft'||k==='arrowright'||k===' ') e.preventDefault();
+  G.keys[k]=true;
+  if(k==='enter' && G.state==='ready') startRun();
+});
+document.addEventListener('keyup', function(e){
+  G.keys[(e.key||'').toLowerCase()]=false;
+});
+gCanvas.addEventListener('mousemove', function(e){
+  var r=gCanvas.getBoundingClientRect();
+  G.mouse.x=e.clientX-r.left;
+  G.mouse.y=e.clientY-r.top;
+  G.mouse.active=true;
+});
+gCanvas.addEventListener('mouseleave', function(){ G.mouse.active=false; });
+var joyBase=document.getElementById('joyBase'),
+    joyKnob=document.getElementById('joyKnob'),
+    joyId=null;
+function joySet(e){
+  var rect=joyBase.getBoundingClientRect(),
+      cx=rect.left+rect.width/2, cy=rect.top+rect.height/2,
+      dx=e.clientX-cx, dy=e.clientY-cy,
+      max=rect.width/2-4, d=Math.hypot(dx,dy);
+  if(d>max){ dx*=max/d; dy*=max/d; d=max; }
+  joyKnob.style.transform='translate('+dx+'px,'+dy+'px)';
+  G.joy.x=dx/max; G.joy.y=dy/max;
+  G.joy.active=d>6;
+}
+function joyReset(){
+  joyId=null;
+  joyKnob.style.transform='';
+  G.joy.x=0; G.joy.y=0; G.joy.active=false;
+}
+joyBase.addEventListener('pointerdown', function(e){
+  joyId=e.pointerId;
+  try{ joyBase.setPointerCapture(joyId); }catch(err){}
+  joySet(e);
+  e.preventDefault();
+});
+joyBase.addEventListener('pointermove', function(e){
+  if(e.pointerId===joyId) joySet(e);
+});
+joyBase.addEventListener('pointerup', joyReset);
+joyBase.addEventListener('pointercancel', joyReset);
+window.addEventListener('resize', function(){ if(G.state!=='idle') sizeGame(); });
 </script>
 </body>
 </html>
