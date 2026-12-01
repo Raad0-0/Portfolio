@@ -58,8 +58,10 @@ a{color:inherit}
   aspect-ratio:8 / 5.15;
   container-type:inline-size;
 }
-@media (orientation:portrait) and (max-width:640px){
-  .scene{ width:min(94vw, calc((100dvh - 78px) / 1.3)); aspect-ratio:10 / 13; }
+@media (max-width:640px) and (orientation:portrait){
+  /* Phone sizing lives in the PHONE block at the end of this stylesheet,
+     together with the simplified touch layout. */
+  .scene{ width:min(94vw, calc((100dvh - 88px) * 0.562)); aspect-ratio:10 / 17.8; }
 }
 .float{animation:float 5s ease-in-out infinite alternate; width:100%; height:100%}
 @keyframes float{from{transform:translateY(-3px)}to{transform:translateY(4px)}}
@@ -112,7 +114,7 @@ a{color:inherit}
   /* Padding clears BOTH frame lines on every side — outer line at
      2.6cqw from the edge, inner line at 3.7cqw, and the chamfered
      corners reach furthest diagonally — so the header, the squares,
-     the photo, the QR and the barcode all sit fully inside the frame
+     the photo and the QR all sit fully inside the frame
      with clear space, never touching or crossing it. */
   padding:5.2cqw 6.8cqw;
 }
@@ -144,8 +146,12 @@ a{color:inherit}
      margin-top:auto pushing it to the bottom of the column and
      leaving a large empty space in the middle of the card. */
   margin-top:2.4cqw; padding-top:1.6cqw;
-  display:grid; grid-template-columns:1.3fr 1fr; gap:1.5cqw 3cqw;
-  font-family:"JetBrains Mono",monospace; font-size:1.9cqw;
+  /* Columns rebalanced (and the mono size eased a touch) so the second
+     column fits "Dhaka, Bangladesh" in full — icon, gap and all 17
+     characters — at every card width, with no ellipsis or clipping.
+     Everything is sized in cqw, so the fit scales with the card. */
+  display:grid; grid-template-columns:1.18fr 1fr; gap:1.5cqw 2.6cqw;
+  font-family:"JetBrains Mono",monospace; font-size:1.8cqw;
 }
 .fields .f{display:flex; gap:1.1cqw; align-items:center; white-space:nowrap; overflow:hidden}
 .fields a.f{text-decoration:none}
@@ -195,18 +201,36 @@ a{color:inherit}
 }
 .qr-link{display:block; flex:0 0 auto; line-height:0}
 .qr-link:hover .qr{opacity:.82}
-.resume-link{
-  font-weight:700; letter-spacing:.24em; font-size:2.6cqw; color:#e8e6df;
-  text-decoration:underline; text-decoration-color:var(--line); text-underline-offset:.5cqw;
-}
-.qr-cap{margin:.9cqw 0 0; font-family:"JetBrains Mono",monospace; font-size:1.75cqw; line-height:1.45; letter-spacing:.12em; color:var(--ink-dim)}
+/* Barcode: restored as a purely visual element, as it was before —
+   light bars on the dark card at the foot's right edge. It carries no
+   link; the QR beside it is the only scannable / clickable element. */
 .barcode{
-  margin-left:auto; width:27cqw; height:5.2cqw; min-height:20px; opacity:.75; flex:0 0 auto;
-  background:repeating-linear-gradient(90deg, var(--ink) 0 .45cqw, transparent .45cqw 1cqw, var(--ink) 1cqw 1.25cqw, transparent 1.25cqw 2.1cqw, var(--ink) 2.1cqw 2.9cqw, transparent 2.9cqw 3.5cqw);
+  margin-left:auto; flex:0 0 auto; color:var(--ink); opacity:.88; line-height:0;
 }
-/* The barcode is a link to the same resume PDF as the QR and RESUME. */
-a.barcode{display:block; text-decoration:none}
-a.barcode:hover{opacity:1}
+.barcode svg{width:26cqw; height:5.2cqw; min-width:120px; min-height:24px; display:block}
+.qr-cap{margin:.9cqw 0 0; font-family:"JetBrains Mono",monospace; font-size:1.75cqw; line-height:1.45; letter-spacing:.12em; color:var(--ink-dim)}
+/* Phone-only front actions (Resume / Projects) — hidden on desktop, where
+   the QR and barcode stay; the PHONE block below reveals them and hides
+   the QR and barcode instead. Styled in the card's own language: the
+   Resume button takes the inverted highlight bar, Projects the outlined
+   panel style used across the back screens. */
+.front-actions{display:none}
+.front-action{
+  flex:1 1 0; display:flex; align-items:center; justify-content:center; gap:1.6cqw;
+  min-height:52px; padding:1.4cqw 2.4cqw;
+  font-weight:700; font-size:2.3cqw; letter-spacing:.16em; text-transform:uppercase;
+  text-decoration:none; text-align:center;
+  touch-action:manipulation; -webkit-tap-highlight-color:transparent;
+  transition:opacity .15s, background .15s, color .15s;
+}
+.front-action .tag{
+  font-family:"JetBrains Mono",monospace; font-size:1.6cqw; font-weight:500;
+  letter-spacing:.1em; opacity:.65; text-transform:uppercase;
+}
+.front-action.resume{background:var(--bar); color:var(--bar-ink); border:1.5px solid var(--bar)}
+.front-action.resume:hover{opacity:.85}
+.front-action.projects{background:rgba(232,230,223,.06); color:var(--ink); border:1.5px solid var(--line)}
+.front-action.projects:hover{background:var(--bar); color:var(--bar-ink); border-color:var(--bar)}
 /* ================= BACK — screens inside the card ================= */
 .back-inner{
   position:relative; z-index:3; flex:1; display:flex; flex-direction:column;
@@ -240,9 +264,15 @@ a.barcode:hover{opacity:1}
   transition:background .15s, border-color .15s;
 }
 .scr-backbtn:hover{background:var(--bar); color:var(--bar-ink); border-color:var(--bar)}
-/* dealt cards / decks scroll inside the screen instead of shrinking */
+/* dealt cards / decks scroll inside the screen instead of shrinking.
+   The region takes the screen's remaining height (flex:1 + min-height:0)
+   and scrolls its own content: wheel / trackpad on desktop, vertical
+   touch panning (touch-action:pan-y) with momentum on phones, and
+   overscroll contained so a swipe at the top or bottom edge never
+   chains out to the card or the page behind it. */
 .scr-scroll{
   flex:1; min-height:0; overflow-y:auto; overflow-x:hidden;
+  touch-action:pan-y; -webkit-overflow-scrolling:touch; overscroll-behavior:contain;
   padding:.5cqw .6cqw 1.2cqw; margin:0 -.6cqw;
   scrollbar-width:thin; scrollbar-color:var(--line-soft) transparent;
 }
@@ -647,8 +677,6 @@ a.barcode:hover{opacity:1}
   .fields{grid-template-columns:1fr; font-size:2.9cqw; gap:1.6cqw; margin-top:2.4cqw}
   .fields .ic{width:3.6cqw; height:3.6cqw}
   .qr-cap{font-size:2.3cqw}
-  .resume-link{font-size:3.2cqw}
-  .barcode{display:none}
   .back-inner{padding:5.4cqw 5.4cqw 5.2cqw}
   .sys-title{font-size:5.8cqw}
   .sys-title small{font-size:2.3cqw}
@@ -709,6 +737,136 @@ a.barcode:hover{opacity:1}
   .modal-x{width:8.6cqw; height:8.6cqw; font-size:3.6cqw}
 }
 
+/* ================= PHONE — simplified touch layout =================
+   Same YoRHa theme (black card, cream #e8e6df, Rajdhani / JetBrains Mono),
+   restructured for a phone: a tall portrait card, photo on top with the
+   identity stacked under it, contact fields as full-width touch rows, a
+   larger QR, big menu rows on the back, and decks / dealt cards in a
+   simple 2-column grid. This is a real viewport media query — not the
+   container query above — so it reliably fires on phones (~360–430px
+   wide), and it comes after the container block so it wins wherever the
+   two overlap. Nothing here applies above 640px: desktop is untouched. */
+@media (max-width:640px) and (orientation:portrait){
+  /* FRONT — stacked portrait ID: photo on top, identity below */
+  .front-inner{padding:5.6cqw 6cqw}
+  .id-title{font-size:6.4cqw}
+  .id-title small{font-size:2.5cqw; margin-top:1.1cqw}
+  .squares{gap:1.6cqw}
+  .squares i{width:3cqw; height:3cqw}
+  .id-body{flex-direction:column; align-items:center; gap:3.2cqw; margin-top:2.4cqw}
+  .photo-col{width:38cqw; align-items:center}
+  .photo-cap{font-size:2.5cqw; justify-content:center; margin-top:1.3cqw}
+  .id-info{width:100%; align-items:center; text-align:center}
+  .name{font-size:8.6cqw}
+  .role{font-size:3.4cqw; margin-top:1.3cqw}
+  .tagline{font-size:3.5cqw; margin-top:1.2cqw}
+  /* contact fields: one readable stack of full-width touch rows */
+  .fields{
+    display:flex; flex-direction:column; gap:1.8cqw; width:100%;
+    margin-top:3.2cqw; padding-top:0; font-size:3.7cqw; text-align:left;
+  }
+  .fields .f{
+    min-height:42px; padding:1.4cqw 3.2cqw; gap:2.8cqw;
+    background:rgba(232,230,223,.05); border:1px solid var(--line-soft);
+  }
+  .fields .ic{width:4.6cqw; height:4.6cqw; min-width:19px; min-height:19px}
+  /* No QR or barcode on phones — two large touch buttons take their
+     place in the foot: Resume downloads the PDF directly, Projects
+     flips the card straight to the Projects decks. */
+  .id-foot{margin-top:3cqw; gap:0; align-items:stretch}
+  .resume-block,.barcode{display:none}
+  .front-actions{display:flex; gap:2.8cqw; width:100%}
+  .front-action{min-height:58px; font-size:4.5cqw; padding:1.8cqw 2.4cqw; gap:2.2cqw}
+  .front-action .tag{font-size:2.7cqw}
+
+  /* BACK — menu screen: large touch rows, status panel underneath */
+  .back-inner{padding:5.6cqw 5.6cqw 5.4cqw}
+  .sys-title{font-size:6cqw}
+  .sys-title small{font-size:2.4cqw; margin-top:1cqw}
+  .sys-main{flex-direction:column; gap:2.6cqw; margin-top:2.2cqw}
+  .sys-nav{flex:0 0 auto; gap:1.6cqw; margin-bottom:0}
+  .sys-nav button{
+    flex:0 0 auto; min-height:54px; font-size:3.9cqw;
+    padding:1.6cqw 2.8cqw 1.6cqw 5.2cqw; gap:2cqw;
+  }
+  .sys-nav button .sq{font-size:2.2cqw}
+  .sys-nav button .tag{font-size:2cqw}
+  .sys-nav button::before{left:1.6cqw; font-size:2.8cqw}
+  .sys-quote{font-size:2.7cqw; letter-spacing:.15em; padding-top:1.6cqw}
+  .status{flex:1 1 auto; min-height:0}
+  .status-head{font-size:3.4cqw; padding:1.2cqw 2.6cqw}
+  .status-head .mono{font-size:2.2cqw}
+  .status-body{padding:2cqw 2.6cqw}
+  .stat-rows{font-size:3.3cqw; gap:1.4cqw}
+  .stat-rows .r{padding-bottom:1.1cqw}
+  .desc-view .desc{font-size:3.4cqw; line-height:1.55}
+  .status-squares{gap:1.8cqw; padding:1.4cqw 2.6cqw 1.6cqw}
+  .status-squares i{width:3cqw; height:3cqw}
+
+  /* BACK — screen headers: bigger close / back targets */
+  .scr-head{gap:2.4cqw; margin-bottom:2.6cqw}
+  .scr-title{font-size:6.6cqw}
+  .scr-title small{font-size:2.4cqw; margin-top:1cqw}
+  .scr-x{width:10.5cqw; height:10.5cqw; min-width:44px; min-height:44px; font-size:4.2cqw}
+  .scr-backbtn{font-size:2.6cqw; min-height:44px; padding:1.2cqw 2.4cqw}
+  .scr-note{font-size:2.4cqw}
+
+  /* PROJECTS — decks in a simple 2-column grid */
+  .deck-grid{grid-template-columns:1fr 1fr; gap:3.2cqw}
+  .deck{padding:4.2cqw 3.2cqw 9.4cqw; touch-action:manipulation}
+  .deck .d-symbol svg{width:12cqw; height:12cqw}
+  .deck .d-symbol img{height:12cqw}
+  .deck h3{font-size:4.6cqw; margin-top:2.2cqw}
+  .deck .d-stack{font-size:2.7cqw; line-height:1.5}
+  .deck .d-foot{font-size:2.4cqw; bottom:4.6cqw; left:3cqw; right:3cqw; gap:1cqw}
+
+  /* dealt playing cards — 2 columns, readable type, no tiny text */
+  .dealt-grid{grid-template-columns:1fr 1fr; gap:3.2cqw}
+  .pcard{touch-action:manipulation}
+  .corner b{font-size:4.6cqw}
+  .corner.tl{top:2cqw; left:2.2cqw}
+  .corner.br{bottom:2cqw; right:2.2cqw}
+  .pcard-emblem{font-size:9.6cqw; margin:0 6.5cqw}
+  .pcard-emblem svg{width:11.5cqw; height:11.5cqw}
+  .pcard-emblem img{height:11.5cqw}
+  .pcard-name{font-size:4.5cqw; margin-top:2cqw}
+  .pcard-stack{font-size:2.6cqw}
+  .pcard-meta{font-size:3cqw}
+  .pcard-sumlabel{font-size:2.4cqw}
+  .pcard-summary{font-size:3.2cqw; line-height:1.5}
+  .pcard-details{font-size:2.6cqw; min-height:40px; padding:1.2cqw 2.2cqw}
+
+  /* PAPERS — one bigger card, centred */
+  .pcard.paper-card{width:min(58cqw, 100%)}
+  .pcard.paper-card .pcard-emblem{font-size:9.6cqw; margin:0 6.5cqw}
+  .pcard.paper-card .pcard-emblem svg{width:11.5cqw; height:11.5cqw}
+  .pcard.paper-card .pcard-name{font-size:5.2cqw}
+  .pcard.paper-card .pcard-fulltitle{font-size:3.3cqw; line-height:1.4}
+  .pcard.paper-card .pcard-meta{font-size:2.9cqw}
+  .pcard.paper-card .pcard-summary{font-size:3.2cqw; line-height:1.5}
+
+  /* ABOUT — roomier reading type */
+  .about-card{padding:4.4cqw}
+  .about-card h3{font-size:5.6cqw}
+  .about-card .a-role{font-size:3.1cqw}
+  .about-card p{font-size:3.6cqw; line-height:1.6}
+
+  /* deck-rip overlay + details modal, sized for the tall card */
+  .rip-deck{width:46cqw; max-width:70%}
+  .rip-symbol svg{width:18cqw; height:18cqw}
+  .rip-symbol img{height:18cqw}
+  .rip-label{font-size:3cqw}
+  .rip-label b{font-size:3.8cqw}
+  .card-modal{inset:4cqw; padding:2.4cqw}
+  .modal-panel{padding:4.6cqw}
+  .modal-kicker{font-size:2.5cqw}
+  .modal-title{font-size:5.6cqw; padding-right:9cqw}
+  .modal-stack{font-size:2.7cqw}
+  .modal-body{font-size:3.6cqw; line-height:1.6}
+  .modal-link{font-size:3.2cqw; padding:1.8cqw 3cqw}
+  .modal-x{width:9.5cqw; height:9.5cqw; min-width:44px; min-height:44px; font-size:3.8cqw}
+}
+
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation-duration:.15s !important; transition-duration:.15s !important}
   .float,.page-hint{animation:none}
@@ -759,11 +917,20 @@ a.barcode:hover{opacity:1}
                   <img class="qr" src="data:image/png;base64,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AgAAABChBAAAACBCCQAAAECEEgAAAIAIJQAAAAARSgAAAAAilAAAAABEKAEAAACIUAIAAAAQoQQAAAAgQgkAAABAhBIAAACACCUAAAAAEUoAAAAAIpQAAAAARCgBAAAAiFACAAAAEKEEAAAAIEIJAAAAQIQSAAAAgAglAAAAABFKAAAAACKUAAAAAORy9gDTXW/3s0f4FVbt8+v5WPKcafOsMm1du75f09Y17R6uMu0+TzNtf1bNM+39WmXaPZx2f1bZdV272nWfd/2OTbPr+77ruqbxixIAAACACCUAAAAAEUoAAAAAIpQAAAAARCgBAAAAiFACAAAAEKEEAAAAIEIJAAAAQIQSAAAAgAglAAAAABFKAAAAACKUAAAAAEQoAQAAAIhQAgAAABChBAAAACBCCQAAAECEEgAAAIAIJQAAAAARSgAAAAAilAAAAABEKAEAAACIUAIAAAAQoQQAAAAgl7MH4N95PR9LnnO93Uc9Z5Vp86yy67qmWbXP097TVVati2O73kP355h9Pjbte7jree26rlWm7c+092JXzv138osSAAAAgAglAAAAABFKAAAAACKUAAAAAEQoAQAAAIhQAgAAABChBAAAACBCCQAAAECEEgAAAIAIJQAAAAARSgAAAAAilAAAAABEKAEAAACIUAIAAAAQoQQAAAAgQgkAAABAhBIAAACACCUAAAAAEUoAAAAAIpQAAAAARCgBAAAAiFACAAAAEKEEAAAAIB/fX59nz/ArXG/3s0f4w+v5OHsETrDqHq66P9Pei13tel7TvmPT3q9ppu3PtHmm2fV9t65j0+aZZtr+7Pr9gQn8ogQAAAAgQgkAAABAhBIAAACACCUAAAAAEUoAAAAAIpQAAAAARCgBAAAAiFACAAAAEKEEAAAAIEIJAAAAQIQSAAAAgAglAAAAABFKAAAAACKUAAAAAEQoAQAAAIhQAgAAABChBAAAACBCCQAAAECEEgAAAIAIJQAAAAARSgAAAAAilAAAAABEKAEAAADI5ewBfovX83H2CH+43u5LnmNdx6bNs8qqda0y7bx4j2nn5R6+x7T92fU7v4r34j3cn2O73p9d18WxXd/3afyiBAAAACBCCQAAAECEEgAAAIAIJQAAAAARSgAAAAAilAAAAABEKAEAAACIUAIAAAAQoQQAAAAgQgkAAABAhBIAAACACCUAAAAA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AAAAiFACAAAAEKEEAAAAIEIJAAAAQIQSAAAAgAglAAAAABFKAAAAACKUAAAAAEQoAQAAAIhQAgAAABChBAAAACBCCQAAAECEEgAAAIAIJQAAAAARSgAAAAAilAAAAABEKAEAAACIUAIAAAAQoQQAAAAgQgkAAABAhBIAAACACCUAAAAAEUoAAAAAIpQAAAAARCgBAAAAiFACAAAAEKEEAAAAIEIJAAAAQIQSAAAAgAglAAAAABFKAAAAACKUAAAAAEQoAQAAAIhQAgAAABChBAAAACBCCQAAAECEEgAAAIAIJQAAAAARSgAAAAAilAAAAABEKAEAAACIUAIAAAAQoQQAAAAgQgkAAABAhBIAAACACCUAAAAAEUoAAAAAIpQAAAAARCgBAAAAiFACAAAAEKEEAAAAIEIJAAAAQIQSAAAAgAglAAAAABFKAAAAACKUAAAAAEQoAQAAAIhQAgAAABChBAAAACBCCQAAAECEEgAAAIAIJQAAAAARSgAAAAAilAAAAABEKAEAAACIUAIAAAAQoQQAAAAgQgkAAABAhBIAAACACCUAAAAAEUoAAAAAIpQAAAAARCgBAAAAiFACAAAAEKEEAAAAIEIJAAAAQIQSAAAAgAglAAAAABFKAAAAACKUAAAAAEQoAQAAAIhQAgAAABChBAAAACD/D5BywcFyntibAAAAAElFTkSuQmCC" alt="QR code — scan to download the resume PDF" width="1464" height="1464"/>
                 </a>
                 <div>
-                  <a class="resume-link" href="https://docs.google.com/document/d/1AUPHLHxXWqKhIm_oaYljOaxVh7zBVMm8nNHogJyhFcE/export?format=pdf" data-nflip>RESUME</a>
                   <p class="qr-cap">SCAN FOR RESUME PDF</p>
                 </div>
               </div>
-              <a class="barcode" href="https://docs.google.com/document/d/1AUPHLHxXWqKhIm_oaYljOaxVh7zBVMm8nNHogJyhFcE/export?format=pdf" data-nflip aria-label="Download Raad Al Ahnaf's resume as a PDF"></a>
+              <!-- Phone-only actions: on phones the QR and barcode are
+                   hidden (see the PHONE block) and these two large touch
+                   buttons take their place in the foot. Desktop never
+                   shows this row. -->
+              <div class="front-actions">
+                <a class="front-action resume" href="https://docs.google.com/document/d/1AUPHLHxXWqKhIm_oaYljOaxVh7zBVMm8nNHogJyhFcE/export?format=pdf" aria-label="Download Raad Al Ahnaf's resume as a PDF">Resume <span class="tag">PDF</span></a>
+                <button class="front-action projects" type="button" id="frontProjectsBtn" aria-label="View projects — flips the card to the Projects decks">Projects <span class="tag">Decks ›</span></button>
+              </div>
+              <!-- Barcode: visual element only — no link, nothing to scan.
+                   The QR is the card's only resume download element. -->
+              <div class="barcode" aria-hidden="true"><svg viewBox="0 0 131 40" preserveAspectRatio="none" fill="currentColor" focusable="false" aria-hidden="true"><rect x="0.0" y="0" width="4" height="40"/><rect x="5.0" y="0" width="1" height="40"/><rect x="8.0" y="0" width="1" height="40"/><rect x="11.0" y="0" width="1" height="40"/><rect x="13.0" y="0" width="4" height="40"/><rect x="18.0" y="0" width="3" height="40"/><rect x="24.0" y="0" width="1" height="40"/><rect x="26.0" y="0" width="1" height="40"/><rect x="29.0" y="0" width="1" height="40"/><rect x="31.0" y="0" width="3" height="40"/><rect x="36.0" y="0" width="4" height="40"/><rect x="43.0" y="0" width="1" height="40"/><rect x="47.0" y="0" width="3" height="40"/><rect x="52.0" y="0" width="1" height="40"/><rect x="55.0" y="0" width="4" height="40"/><rect x="62.0" y="0" width="2" height="40"/><rect x="66.0" y="0" width="1" height="40"/><rect x="69.0" y="0" width="2" height="40"/><rect x="72.0" y="0" width="1" height="40"/><rect x="76.0" y="0" width="1" height="40"/><rect x="79.0" y="0" width="2" height="40"/><rect x="83.0" y="0" width="1" height="40"/><rect x="87.0" y="0" width="3" height="40"/><rect x="91.0" y="0" width="2" height="40"/><rect x="94.0" y="0" width="3" height="40"/><rect x="99.0" y="0" width="4" height="40"/><rect x="105.0" y="0" width="3" height="40"/><rect x="110.0" y="0" width="4" height="40"/><rect x="115.0" y="0" width="1" height="40"/><rect x="118.0" y="0" width="2" height="40"/><rect x="121.0" y="0" width="1" height="40"/><rect x="123.0" y="0" width="2" height="40"/><rect x="127.0" y="0" width="2" height="40"/></svg></div>
             </div>
           </div>
         </article>
@@ -795,7 +962,7 @@ a.barcode:hover{opacity:1}
                         <div class="r"><span class="k">Name</span><span class="v">Raad Al Ahnaf</span></div>
                         <div class="r"><span class="k">Class</span><span class="v">CSE Student</span></div>
                         <div class="r"><span class="k">Focus</span><span class="v">ML &amp; Embedded</span></div>
-                        <div class="r"><span class="k">Projects</span><span class="v">11</span></div>
+                        <div class="r"><span class="k">Projects</span><span class="v">12</span></div>
                         <div class="r"><span class="k">GitHub Repos</span><span class="v">18</span></div>
                       </div>
                     </div>
@@ -874,8 +1041,8 @@ a.barcode:hover{opacity:1}
                   <h3>Raad Al Ahnaf</h3>
                   <p class="a-role">CSE Student · ML &amp; Embedded Systems</p>
                   <p>I'm a computer science and engineering student based in Dhaka, Bangladesh, working where two very different worlds meet: <b>machine learning</b> and <b>embedded systems</b>. My tagline is the short version — <b>“I build things, from molecules to circuit boards.”</b></p>
-                  <p>On the molecules side, my research project <b>Green_FedDTI</b> tackles federated, energy-aware fine-tuning for drug sensitivity prediction — training models across sites without moving private data. Around it sit ML builds like Emotion-AI, research-topic evolution tracking, and FootballPost_AI.</p>
-                  <p>On the circuit-board side, I build hardware that reacts to the real world — a smart car safety system and GridWise energy monitoring — alongside apps and web projects like the ClubHub Bot, Clearance, Re_ven and Color Race. Eleven builds are dealt into the Projects decks; eighteen repositories live on my GitHub.</p>
+                  <p>On the molecules side, my research project <b>Green_FedDTI</b> tackles federated, energy-aware fine-tuning for drug sensitivity prediction — training models across sites without moving private data. Around it sit ML builds like Emotion-AI, research-topic evolution tracking, FootballPost_AI, and ncLeakCheck — a semester-paper audit checking published ncRNA-to-disease models for data leakage.</p>
+                  <p>On the circuit-board side, I build hardware that reacts to the real world — a smart car safety system — alongside apps and web projects like Iqra, the ClubHub Bot, Clearance, Re_ven and Color Race. Twelve builds are dealt into the Projects decks; eighteen repositories live on my GitHub.</p>
                   <div class="stat-rows about-rows">
                     <div class="r"><span class="k">Studying</span><span class="v">Computer Science &amp; Engineering</span></div>
                     <div class="r"><span class="k">Focus</span><span class="v">ML · Embedded Systems</span></div>
@@ -964,6 +1131,16 @@ card.addEventListener('keydown', function(e){
   if(e.key==='Enter'||e.key===' '){ e.preventDefault(); setFlipped(!flipped); }
 });
 
+/* ---------- Front Projects button (phone layout): jump straight to the
+   Projects decks — select the screen first, then flip, so the back face
+   lands on Projects instead of the menu. The tap is consumed here so the
+   card's own flip handler doesn't also fire. ---------- */
+document.getElementById('frontProjectsBtn').addEventListener('click', function(e){
+  e.stopPropagation();
+  showScreen('projects');
+  setFlipped(true);
+});
+
 /* ---------- Back-face screens: one at a time, inside the card ---------- */
 var SCREENS={menu:'screenMenu', projects:'screenProjects', dealt:'screenDealt', papers:'screenPapers', about:'screenAbout'};
 function showScreen(name){
@@ -981,7 +1158,7 @@ Array.prototype.forEach.call(document.querySelectorAll('[data-goto]'), function(
 var ORDER=['projects','papers','about','play','contact'];
 var ITEMS={
   projects:{head:'PROJECTS', sub:'THE DECKS',
-    desc:'Open the decks: four category decks — ML, Hardware, App and Web — holding eleven project cards. Pick a deck to rip it open.'},
+    desc:'Open the decks: four category decks — ML, Hardware, App and Web — holding twelve project cards. Pick a deck to rip it open.'},
   papers:{head:'PAPERS', sub:'INTEL',
     desc:'Papers and research: Green_FedDTI, the federated fine-tuning paper for drug sensitivity prediction. Flip its card for the summary, or open the details.'},
   about:{head:'ABOUT', sub:'UNIT FILE',
@@ -1079,12 +1256,13 @@ var SYMBOLS={
   raceFlag:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.4 21.4V3.2"/><path d="M5.4 3.6c2.4-1.2 4 .8 6.2.8 2 0 3.4-1.2 6-.6v6.4c-2.6-.6-4 .6-6 .6-2.2 0-3.8-2-6.2-.8z"/><path d="M9.2 4.1v6.2M13.4 4.6v6.1M5.8 7h11.8" stroke-width="1"/><circle cx="9" cy="17.6" r="1.7" fill="currentColor" stroke="none"/><circle cx="13.6" cy="17.6" r="1.7" fill="currentColor" stroke="none"/><circle cx="18.2" cy="17.6" r="1.7" fill="currentColor" stroke="none"/></svg>',
   network:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M7 6.5L12 11M17.5 5.5L12 11M12 11l-5.5 6M12 11l6 6.5M7 6.5h0"/><circle cx="6.5" cy="6" r="2.4"/><circle cx="18" cy="5.5" r="2.4"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/><circle cx="5.5" cy="18.5" r="2.4"/><circle cx="18.5" cy="18.5" r="2.4"/></svg>',
   appGrid:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="3.4" y="3.4" width="17.2" height="17.2" rx="3.4"/><rect x="7" y="7" width="4" height="4" fill="currentColor" stroke="none"/><rect x="13" y="7" width="4" height="4"/><rect x="7" y="13" width="4" height="4"/><rect x="13" y="13" width="4" height="4" fill="currentColor" stroke="none"/></svg>',
-  globe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><ellipse cx="12" cy="12" rx="3.8" ry="8.6"/><path d="M3.6 9.2h16.8M3.6 14.8h16.8"/></svg>'
+  globe:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><ellipse cx="12" cy="12" rx="3.8" ry="8.6"/><path d="M3.6 9.2h16.8M3.6 14.8h16.8"/></svg>',
+  flashcard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.6 3.8h10.6a1.8 1.8 0 0 1 1.8 1.8v10.6a1.8 1.8 0 0 1-1.8 1.8h-1.6"/><rect x="3" y="6.2" width="14.6" height="14" rx="1.8"/><path d="M6.6 10.8h7.4M6.6 14.2h4.6"/><path d="M14.9 15.7l.55 1.45 1.55.25-1.15 1.05.25 1.55-1.4-.8-1.4.8.25-1.55-1.15-1.05 1.55-.25z" fill="currentColor" stroke="none"/></svg>',
+  leakCheck:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 2.8h8L18 7.3v5"/><path d="M13.3 2.8v4.7H18"/><path d="M8 8.2h5.4M8 11.4h5.4M8 14.6h2.6"/><circle cx="15.9" cy="16.4" r="4.4"/><path d="M19.2 19.7l2.4 2.4"/><path d="M15.9 13.5c.85 1.15 1.4 2 1.4 2.75a1.4 1.4 0 1 1-2.8 0c0-.75.55-1.6 1.4-2.75z" fill="currentColor" stroke="none"/></svg>'
 };
 function symbolSVG(key){ return SYMBOLS[key] || SYMBOLS.spade; }
 
 /* ---------- Data: decks, project cards, the paper ---------- */
-var GITHUB='https://github.com/Raad0-0';
 var DECKS={
   ml:{name:'ML', symbol:'network', stack:'Python · PyTorch · Research ML', cards:[
     {name:'Green_FedDTI', symbol:'molecule', stack:'Python · PyTorch · GIN · LoRA · Flower', meta:'Federated Learning · DTI',
@@ -1094,49 +1272,53 @@ var DECKS={
     {name:'Emotion-AI', symbol:'emotion', stack:'Python · Deep Learning · Computer Vision', meta:'Affect Recognition',
      summary:'Reads facial expressions and maps them to emotion states in real time — a small perception model that watches faces the way the embedded builds watch sensors.',
      details:'Emotion-AI is a deep-learning pipeline for emotion recognition from faces: image preprocessing, a trained classifier, and a live inference loop. Built to explore how lightweight a usable affect-recognition model can be.',
-     url:GITHUB, urlLabel:'More on GitHub'},
+     url:'https://github.com/Raad0-0/Emotion-AI', urlLabel:'View on GitHub'},
     {name:'Research Topic Evolution', symbol:'branch', stack:'Python · NLP · Data Analysis', meta:'Scientometrics',
      summary:'Tracks how research topics rise, merge and fade over time — mining publication data to watch a field change its mind.',
      details:'This project collects publication records and follows topics across years: which keywords emerge, which die off, and where fields split or merge. The output is a timeline view of how research attention actually moves.',
-     url:GITHUB, urlLabel:'More on GitHub'},
+     url:'https://github.com/Raad0-0/Research-Topic-Evolution-Tracking-Using-Research-Abstracts', urlLabel:'View on GitHub'},
     {name:'FootballPost_AI', symbol:'football', stack:'Python · ML · Content Generation', meta:'Sports · Social Posts',
      summary:'An AI sidekick for football content — generates and shapes match posts so a page can react at full-time speed.',
      details:'FootballPost_AI uses machine learning to help produce football social-media posts: match context in, ready-to-post copy out. A playground for applied generation on a fast, unforgiving content cycle.',
-     url:GITHUB, urlLabel:'More on GitHub'}
+     url:'https://github.com/Raad0-0/FootballPost_AI', urlLabel:'View on GitHub'},
+    {name:'ncLeakCheck', symbol:'leakCheck', stack:'Python · ML Evaluation · Bioinformatics', meta:'Semester Paper · Data Leakage',
+     summary:'A semester paper project that checks published ncRNA-to-disease prediction papers for data leakage — whether their models were quietly tested on data they had already seen in training.',
+     details:'ncLeakCheck is a semester paper project auditing the ncRNA-to-disease prediction literature for data leakage. It re-examines how those papers split and reuse their data, checking whether test samples leak into training — the kind of quiet overlap that makes a model look far better on paper than it really is.',
+     url:'https://github.com/Raad0-0/ncLeakCheck', urlLabel:'View on GitHub'}
   ]},
   hardware:{name:'Hardware', symbol:'chip', stack:'Arduino · ESP32 · Sensors · Embedded C', cards:[
     {name:'Smart Car Safety System', symbol:'carShield', stack:'Arduino · Embedded C · Ultrasonic · IR Sensors', meta:'Embedded Safety',
      summary:'A sensor-driven safety layer for a car: obstacle detection, proximity alerts and automatic responses, running entirely on embedded hardware.',
      details:'The Smart Car Safety System wires ultrasonic and IR sensing into an Arduino-class controller that watches the space around a vehicle and reacts — warnings first, intervention when distance closes. Designed, wired and tested as a working prototype.',
-     url:GITHUB, urlLabel:'More on GitHub'},
-    {name:'GridWise', symbol:'gridBolt', stack:'ESP32 · IoT · Energy Monitoring', meta:'Smart Grid',
-     summary:'Watches electricity use at the edge and reports it like a dashboard for the grid — small sensors, live numbers, smarter load decisions.',
-     details:'GridWise is an IoT energy-monitoring build: ESP32-class nodes measure consumption and stream it for live viewing, so usage patterns — and waste — become visible instead of guessed.',
-     url:GITHUB, urlLabel:'More on GitHub'}
+     url:'https://github.com/Raad0-0/Comprehensive-Safe-Smart-Car-Safety-System', urlLabel:'View on GitHub'}
   ]},
   app:{name:'App', symbol:'appGrid', stack:'Bots · Mobile · Everyday Tools', cards:[
     {name:'ClubHub Bot', symbol:'chatTicket', stack:'Python · Bot API · Automation', meta:'Community Bot',
      summary:'A bot that runs the boring parts of a club — announcements, member handling and routine admin — so the humans can run the fun parts.',
      details:'ClubHub Bot automates club operations inside chat: posting announcements, handling member requests and answering the repetitive questions every community gets. Built for a real club workflow, not a demo.',
-     url:GITHUB, urlLabel:'More on GitHub'},
+     url:'https://github.com/Raad0-0/clubhub-bot', urlLabel:'View on GitHub'},
     {name:'Clearance', symbol:'docCheck', stack:'Mobile App · API Integration', meta:'Student Tool',
      summary:'An app that takes the runaround out of student clearance — forms, approvals and status, tracked in one place instead of a corridor queue.',
      details:'Clearance digitises the student clearance process: submit what each office needs, watch approval status move, and get cleared without chasing signatures across campus.',
-     url:GITHUB, urlLabel:'More on GitHub'},
+     url:'https://github.com/Raad0-0/clearance', urlLabel:'View on GitHub'},
     {name:'task-manager', symbol:'checklist', stack:'JavaScript · Web App', meta:'Productivity',
      summary:'A straight-to-the-point task manager: add it, order it, finish it. No accounts, no noise — just the list and the day.',
      details:'task-manager is a focused productivity build — create, prioritise and complete tasks in a clean interface. Small scope, deliberately: it exists to be opened every day.',
-     url:GITHUB, urlLabel:'More on GitHub'}
+     url:'https://github.com/Raad0-0/task-manager', urlLabel:'View on GitHub'},
+    {name:'Iqra', symbol:'flashcard', stack:'JavaFX · JDK 17 · Socket.IO · Node.js · PostgreSQL', meta:'Role-Based Educational Platform',
+     summary:'A flashcard app for learning: a JavaFX desktop flashcard application with multi-role login, full flashcard CRUD and a quiz engine, synced in real time — a role-based educational platform built around flashcards.',
+     details:'Iqra (the AOOP project) is a role-based educational platform built as a desktop flashcard application in JavaFX (JDK 17, JavaFX 17/18). Students, teachers and admins log in with role-based access; flashcards support full create, read, update and delete, a quiz engine turns decks into tests, and a Socket.IO / Node.js layer syncs everything in real time, with PostgreSQL as the store.',
+     url:'https://github.com/Raad0-0/AOOP', urlLabel:'View on GitHub'}
   ]},
   web:{name:'Web', symbol:'globe', stack:'React · JavaScript · Browser Games', cards:[
     {name:'Re_ven', symbol:'houseKey', stack:'React · JavaScript · Web UI', meta:'Web Platform',
      summary:'A web build with a sharp interface — component-driven, responsive, and made to be clicked around, not just looked at.',
      details:'Re_ven is a front-end web project built with React-style components: structured state, reusable UI pieces and a responsive layout that holds from phone to desktop.',
-     url:GITHUB, urlLabel:'More on GitHub'},
+     url:'https://github.com/Raad0-0/Re_ven', urlLabel:'View on GitHub'},
     {name:'Color Race', symbol:'raceFlag', stack:'JavaScript · Canvas · Game Loop', meta:'Browser Game',
      summary:'A reflex race in the browser: colours flash, you chase them. Simple rules, unfair speed, one more try.',
      details:'Color Race is a small browser game built on a canvas game loop — react to the colour, beat the clock, beat your last run. Pure JavaScript, no engine.',
-     url:GITHUB, urlLabel:'More on GitHub'}
+     url:'https://github.com/Raad0-0/Color_race_0112310238', urlLabel:'View on GitHub'}
   ]}
 };
 var PAPER={
@@ -1227,7 +1409,7 @@ Object.keys(DECKS).forEach(function(key){
   b.type='button'; b.className='deck';
   b.setAttribute('aria-label','Open the '+d.name+' deck, '+d.cards.length+' cards');
   b.innerHTML='<span class="d-symbol" aria-hidden="true">'+symbolSVG(d.symbol)+'</span><h3></h3><p class="d-stack"></p>'+
-    '<span class="d-foot"><span><b>'+d.cards.length+'</b> Cards</span><span class="d-open">Tap to open ›</span></span>';
+    '<span class="d-foot"><span><b>'+d.cards.length+'</b> '+(d.cards.length===1?'Card':'Cards')+'</span><span class="d-open">Tap to open ›</span></span>';
   b.querySelector('h3').textContent=d.name;
   b.querySelector('.d-stack').textContent=d.stack;
   b.addEventListener('click', function(){ openDeck(key); });
