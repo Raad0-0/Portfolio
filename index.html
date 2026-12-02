@@ -427,7 +427,6 @@ a{color:inherit}
 .deck .d-symbol{color:var(--ink); line-height:0}
 .deck .d-symbol svg{width:8.4cqw; height:8.4cqw; display:block}
 .deck .d-symbol img{height:8.4cqw; width:auto; display:block}
-.pcard-emblem img{height:7.6cqw; width:auto; display:block}
 .rip-symbol img{height:11.5cqw; width:auto; display:block}
 .deck h3{
   margin:1.6cqw 0 0; font-size:3.1cqw; font-weight:700; letter-spacing:.14em; line-height:1.1;
@@ -446,10 +445,10 @@ a{color:inherit}
 .deck .d-foot b{color:var(--ink); font-weight:700}
 .deck .d-open{color:var(--ink-dim)}
 
-/* ---- playing cards (white portrait, dark ornate flip side) ---- */
+/* ---- playing cards (white portrait, single face — no flip) ---- */
 .dealt-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(20.5cqw, 1fr)); gap:2.6cqw; padding:.6cqw}
 .pcard{
-  perspective:900px; aspect-ratio:5 / 7.1; cursor:pointer;
+  aspect-ratio:5 / 7.1;
   background:none; border:none; padding:0; text-align:left; font:inherit; color:inherit;
   -webkit-tap-highlight-color:transparent;
 }
@@ -458,29 +457,36 @@ a{color:inherit}
   from{opacity:0; transform:translateY(7cqw) rotate(-5deg) scale(.88)}
   to{opacity:1; transform:translateY(0) rotate(0) scale(1)}
 }
-.pcard-inner{
-  position:relative; width:100%; height:100%;
-  transform-style:preserve-3d; transition:transform .55s var(--ease);
-}
-.pcard.flipped .pcard-inner{transform:rotateY(180deg)}
+/* One face only: title, stack, a short summary and a Details button.
+   The card's symbol survives only as a faint background picture behind
+   the text (.pcard-bg) — there is no emblem slot and no second face. */
 .pcard-face{
-  position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden;
+  position:relative; width:100%; height:100%;
   border-radius:1.5cqw; overflow:hidden; display:flex; flex-direction:column;
-  padding:2.1cqw 2.1cqw 1.9cqw;
+  padding:2.6cqw 2.4cqw 2.2cqw;
 }
 .pcard-front{
   background:linear-gradient(165deg, #fdfcf7 0%, var(--paper) 55%, #e6e3d8 100%);
   color:var(--paper-ink);
   box-shadow:0 12px 24px rgba(0,0,0,.5), inset 0 0 0 1.5px rgba(23,23,26,.16);
-  /* The whole front group — emblem box, name, stack, meta — is centred
-     in the card, so the space above and below it balances instead of
-     piling the content at the top and stranding a line at the bottom. */
-  justify-content:center;
 }
+.pcard-bg{
+  position:absolute; inset:0; z-index:0; display:grid; place-items:center;
+  color:var(--paper-ink); opacity:.07; pointer-events:none;
+}
+.pcard-bg svg{width:15cqw; height:15cqw; display:block}
+.pcard-bg img{height:15cqw; width:auto; display:block}
+.pcard-face > *:not(.pcard-bg):not(.corner){position:relative; z-index:1}
 .pcard-front::before{
   content:""; position:absolute; inset:1cqw; border:1.5px solid rgba(23,23,26,.28);
   border-radius:1cqw; pointer-events:none;
 }
+/* Playing-card corner ranks: the rank letter alone in the top-left
+   corner, repeated in the bottom-right corner rotated 180°, as on a
+   real playing card — no small symbol under the letter. The title is
+   given enough top margin (see .pcard-name) to start clear below the
+   top-left rank, and the centred Details pill never reaches the
+   bottom-right one. */
 .corner{
   position:absolute; display:flex; flex-direction:column; align-items:center;
   line-height:.95; font-weight:700; z-index:2;
@@ -488,90 +494,59 @@ a{color:inherit}
 .corner b{font-size:2.9cqw}
 .corner.tl{top:1.7cqw; left:1.9cqw}
 .corner.br{bottom:1.7cqw; right:1.9cqw; transform:rotate(180deg)}
-.pcard-emblem{
-  /* The emblem box is pulled well in from both sides of the card and,
-     with the centred front group, sits down in the card's middle — its
-     corners never reach or crowd the rank letters in the card corners. */
-  margin:0 5cqw; flex:0 0 28%; display:grid; place-items:center;
-  border:1px solid rgba(23,23,26,.22); color:var(--paper-ink);
-  font-size:6.4cqw; line-height:1;
-  background:
-    radial-gradient(circle at 50% 50%, rgba(23,23,26,.05), transparent 65%),
-    repeating-linear-gradient(45deg, transparent 0 6px, rgba(23,23,26,.03) 6px 7px);
-}
-.pcard-emblem svg{width:7.6cqw; height:7.6cqw; display:block}
 .pcard-name{
-  margin:1.7cqw .8cqw 0; font-size:2.85cqw; font-weight:700; line-height:1.1; letter-spacing:.02em;
+  /* Top margin clears the corner rank above it (rank bottom edge sits
+     at ~4.5cqw; the title starts at ~5cqw), so the two never crowd. */
+  margin:2.4cqw .8cqw 0; font-size:2.85cqw; font-weight:700; line-height:1.1; letter-spacing:.02em;
 }
 .pcard-stack{
-  margin:.8cqw .8cqw 0; font-family:"JetBrains Mono",monospace; font-size:1.6cqw;
+  margin:.9cqw .8cqw 0; font-family:"JetBrains Mono",monospace; font-size:1.6cqw;
   line-height:1.5; color:var(--paper-dim); letter-spacing:.02em;
 }
-.pcard-meta{
-  margin:.7cqw .8cqw 0; font-size:1.95cqw; font-weight:600; color:var(--paper-dim);
-  letter-spacing:.06em; text-transform:uppercase;
-}
-.pcard-actions{margin-top:auto; padding:1.4cqw .8cqw 1.2cqw; display:flex; align-items:center; gap:1.6cqw}
+.pcard-actions{margin-top:auto; padding:1.4cqw .8cqw .6cqw; display:flex; align-items:center; justify-content:center; gap:1.6cqw}
+/* Details button: centred in the card and clearly a button — a filled
+   dark pill with an arrow and a soft shadow, so it invites a click
+   without being the old loud solid block. A gentle lift on hover and
+   a press-in on tap give it a live response, and it is still the only
+   control that opens the modal. */
 .pcard-details{
-  flex:0 0 auto; min-height:36px; padding:.9cqw 1.8cqw;
-  background:var(--paper-ink); color:var(--paper); border:1.5px solid var(--paper-ink);
-  font-family:"JetBrains Mono",monospace; font-size:1.65cqw; letter-spacing:.16em; text-transform:uppercase;
-  transition:background .15s, color .15s;
+  flex:0 0 auto; min-height:34px; padding:.7cqw 1.9cqw; cursor:pointer;
+  background:linear-gradient(180deg,#2b2b30 0%,var(--paper-ink) 100%);
+  color:#f3f1e9; border:1px solid rgba(23,23,26,.9); border-radius:999px;
+  box-shadow:0 3px 8px rgba(23,23,26,.35), inset 0 1px 0 rgba(255,255,255,.14);
+  font-family:"JetBrains Mono",monospace; font-size:1.55cqw; font-weight:600; letter-spacing:.12em; text-transform:uppercase;
+  transition:transform .15s, box-shadow .15s, background .15s;
 }
-.pcard-details:hover{background:transparent; color:var(--paper-ink)}
-/* flip side — the dark ornate deck back, carrying the summary */
-.pcard-backside{
-  transform:rotateY(180deg); color:var(--ink);
-  background:
-    radial-gradient(circle at 50% 30%, rgba(232,230,223,.1), transparent 55%),
-    radial-gradient(rgba(232,230,223,.13) 1px, transparent 1.4px),
-    linear-gradient(160deg, #1e1e21 0%, #0c0c0e 60%, #070708 100%);
-  background-size:auto, 9px 9px, auto;
-  box-shadow:0 12px 24px rgba(0,0,0,.5), inset 0 0 0 1.5px var(--line-soft);
+.pcard-details:hover{
+  transform:translateY(-1px);
+  box-shadow:0 5px 12px rgba(23,23,26,.45), inset 0 1px 0 rgba(255,255,255,.18);
 }
-.pcard-backside::before{
-  content:""; position:absolute; inset:1cqw; border:1px solid var(--line-soft);
-  border-radius:1cqw; pointer-events:none;
+.pcard-details:active{transform:translateY(1px); box-shadow:0 1px 3px rgba(23,23,26,.4), inset 0 1px 0 rgba(255,255,255,.1)}
+.pcard-details:focus-visible{outline:2px solid var(--paper-ink); outline-offset:2px}
+/* The summary fills the card's remaining space and sits vertically
+   balanced in it: its own top auto margin and the actions row's top
+   auto margin split the free space evenly, so the text rests centred
+   in the gap instead of huddling under the stack. If a summary still
+   ends early, the leftover space simply stays empty — the text itself
+   is never stretched. min-height:0 + overflow:hidden let the summary
+   shrink rather than push the Details button off the bottom of the
+   card when space is tight, and the title, stack and actions never
+   shrink. Only the Details button opens the modal — the card itself
+   is inert. */
+.pcard-frontsum{
+  flex:0 1 auto; min-height:0; overflow:hidden;
+  margin:auto .8cqw 0; padding-top:1.1cqw;
+  font-size:1.85cqw; line-height:1.45; font-weight:500; color:#45433b;
 }
-.pcard-sumlabel{
-  margin:.6cqw .8cqw 0; font-family:"JetBrains Mono",monospace; font-size:1.55cqw;
-  letter-spacing:.3em; color:var(--ink-faint); text-transform:uppercase;
-  display:flex; align-items:center; gap:1.2cqw;
-}
-.pcard-sumlabel::after{content:""; flex:1; height:1px; background:var(--line-soft)}
-.pcard-summary{
-  margin:1.3cqw .8cqw 0; font-size:2.05cqw; line-height:1.5; font-weight:500; color:#cfccc1;
-}
-.pcard-backside .pcard-details{
-  background:var(--bar); color:var(--bar-ink); border-color:var(--bar);
-}
-.pcard-backside .pcard-details:hover{background:transparent; color:var(--ink)}
-/* Summary takes the space it needs and scrolls if long, so the Details
-   button stays pinned inside the card, centred, and never overflows. */
-.pcard-backside .pcard-summary{
-  flex:1 1 auto; min-height:0; overflow-y:auto; padding-right:.4cqw;
-  scrollbar-width:thin; scrollbar-color:rgba(232,230,223,.3) transparent;
-}
-.pcard-backside .pcard-summary::-webkit-scrollbar{width:4px}
-.pcard-backside .pcard-summary::-webkit-scrollbar-thumb{background:rgba(232,230,223,.3); border-radius:2px}
-.pcard-backside .pcard-actions{flex:0 0 auto; justify-content:center}
+.pcard-name,.pcard-stack,.pcard-actions{flex:0 0 auto}
+.pcard-front-actions{margin-top:auto}
 
-/* ---- PAPERS — flippable paper card, same size as a project card ---- */
+/* ---- PAPERS — paper card, same size and single-face layout as a
+   project card: title, stack, short summary, Details button ---- */
 .paper-wrap{display:flex; justify-content:center; padding:.6cqw}
 .pcard.paper-card{width:min(27.5cqw, 100%); aspect-ratio:5 / 7.1}
-/* No tech-stack row on the paper card. The shared front layout centres
-   the group; the paper emblem keeps the same wide side inset as project
-   cards (clear of the corner letters) at a slightly taller box, so
-   emblem, title, full title and meta fill the card evenly. */
-.pcard.paper-card .pcard-front{padding-top:3cqw; padding-bottom:3cqw}
-.pcard.paper-card .pcard-emblem{flex:0 0 30%; margin:0 5cqw; font-size:6.4cqw}
-.pcard.paper-card .pcard-emblem svg{width:7.6cqw; height:7.6cqw}
-.pcard.paper-card .pcard-name{margin-top:1.8cqw}
-.pcard.paper-card .pcard-fulltitle{
-  margin:1cqw .8cqw 0; font-size:1.7cqw; line-height:1.35; font-weight:600; color:#33322d;
-}
-.pcard.paper-card .pcard-meta{margin-top:1.1cqw; font-size:1.75cqw}
-.pcard.paper-card .pcard-summary{font-size:1.8cqw; line-height:1.45}
+.pcard.paper-card .pcard-name{font-size:3.2cqw}
+.pcard.paper-card .pcard-frontsum{font-size:2cqw}
 
 /* ---- ABOUT — summary card ---- */
 .about-card{
@@ -723,19 +698,15 @@ a{color:inherit}
   .deck .d-foot{font-size:2.2cqw; bottom:4.4cqw; left:3cqw; right:3cqw}
   .dealt-grid{grid-template-columns:repeat(auto-fill, minmax(38cqw, 1fr)); gap:3.4cqw}
   .corner b{font-size:4.4cqw}
-  .pcard-emblem{font-size:9.4cqw}
-  .pcard-emblem svg{width:11cqw; height:11cqw}
-  .pcard-name{font-size:4.3cqw}
+  .pcard-bg svg{width:22cqw; height:22cqw}
+  .pcard-bg img{height:22cqw}
+  .pcard-name{font-size:4.3cqw; margin-top:3.8cqw}
   .pcard-stack{font-size:2.4cqw}
-  .pcard-meta{font-size:2.8cqw}
   .pcard-details{font-size:2.4cqw}
-  .pcard-sumlabel{font-size:2.2cqw}
-  .pcard-summary{font-size:3cqw}
+  .pcard-frontsum{font-size:2.7cqw}
   .pcard.paper-card{width:min(40cqw, 100%)}
-  .pcard.paper-card .pcard-emblem{font-size:9.4cqw}
-  .pcard.paper-card .pcard-emblem svg{width:11cqw; height:11cqw}
-  .pcard.paper-card .pcard-fulltitle{font-size:2.7cqw}
-  .pcard.paper-card .pcard-summary{font-size:2.8cqw}
+  .pcard.paper-card .pcard-name{font-size:4.8cqw}
+  .pcard.paper-card .pcard-frontsum{font-size:2.9cqw}
   .about-card{padding:4.2cqw}
   .about-card h3{font-size:5.4cqw}
   .about-card .a-role{font-size:3cqw}
@@ -843,24 +814,17 @@ a{color:inherit}
   .corner b{font-size:4.6cqw}
   .corner.tl{top:2cqw; left:2.2cqw}
   .corner.br{bottom:2cqw; right:2.2cqw}
-  .pcard-emblem{font-size:9.6cqw; margin:0 6.5cqw}
-  .pcard-emblem svg{width:11.5cqw; height:11.5cqw}
-  .pcard-emblem img{height:11.5cqw}
-  .pcard-name{font-size:4.5cqw; margin-top:2cqw}
+  .pcard-bg svg{width:24cqw; height:24cqw}
+  .pcard-bg img{height:24cqw}
+  .pcard-name{font-size:4.5cqw; margin-top:4.3cqw}
   .pcard-stack{font-size:2.6cqw}
-  .pcard-meta{font-size:3cqw}
-  .pcard-sumlabel{font-size:2.4cqw}
-  .pcard-summary{font-size:3.2cqw; line-height:1.5}
+  .pcard-frontsum{font-size:2.9cqw}
   .pcard-details{font-size:2.6cqw; min-height:40px; padding:1.2cqw 2.2cqw}
 
   /* PAPERS — one bigger card, centred */
   .pcard.paper-card{width:min(58cqw, 100%)}
-  .pcard.paper-card .pcard-emblem{font-size:9.6cqw; margin:0 6.5cqw}
-  .pcard.paper-card .pcard-emblem svg{width:11.5cqw; height:11.5cqw}
   .pcard.paper-card .pcard-name{font-size:5.2cqw}
-  .pcard.paper-card .pcard-fulltitle{font-size:3.3cqw; line-height:1.4}
-  .pcard.paper-card .pcard-meta{font-size:2.9cqw}
-  .pcard.paper-card .pcard-summary{font-size:3.2cqw; line-height:1.5}
+  .pcard.paper-card .pcard-frontsum{font-size:3.2cqw; line-height:1.5}
 
   /* ABOUT — roomier reading type */
   .about-card{padding:4.4cqw}
@@ -1093,13 +1057,17 @@ a{color:inherit}
   .deck .d-stack{font-size:1.85cqw}
   .deck .d-foot{font-size:1.8cqw; bottom:3cqw}
   .corner b{font-size:3.1cqw}
-  .pcard-name{font-size:3cqw}
+  /* Landscape cards are short, so the title clears the top-left rank
+     sideways (left indent) instead of from above, and the face's
+     extra bottom padding lifts the centred Details pill clear of
+     the bottom-right rank. */
+  .pcard-name{font-size:3cqw; margin:.4cqw .8cqw 0 4cqw}
+  .pcard-face{padding-bottom:4.6cqw}
   .pcard-stack{font-size:1.8cqw}
-  .pcard-meta{font-size:2.1cqw}
-  .pcard-summary{font-size:2.25cqw}
+  .pcard-frontsum{font-size:2.05cqw}
   .pcard-details{font-size:1.8cqw}
-  .pcard.paper-card .pcard-fulltitle{font-size:1.9cqw}
-  .pcard.paper-card .pcard-summary{font-size:2cqw}
+  .pcard.paper-card .pcard-name{font-size:3.4cqw}
+  .pcard.paper-card .pcard-frontsum{font-size:2.1cqw}
   .about-card p{font-size:2.8cqw}
   .modal-title{font-size:4.2cqw}
   .modal-body{font-size:2.8cqw}
@@ -1255,7 +1223,7 @@ a{color:inherit}
             <div class="screen" id="screenDealt">
               <header class="scr-head">
                 <button class="scr-backbtn" type="button" data-goto="projects">‹ Decks</button>
-                <h3 class="scr-title"><span id="dealtTitle">DECK</span><small>DEALT · TAP A CARD TO FLIP IT</small></h3>
+                <h3 class="scr-title"><span id="dealtTitle">DECK</span><small>DEALT · DETAILS ON EACH CARD</small></h3>
                 <button class="scr-x" type="button" data-goto="menu" aria-label="Back to system menu">✕</button>
               </header>
               <div class="scr-scroll" id="dealtScroll">
@@ -1263,30 +1231,24 @@ a{color:inherit}
               </div>
             </div>
 
-            <!-- SCREEN: PAPERS — flippable paper card -->
+            <!-- SCREEN: PAPERS — paper card -->
             <div class="screen" id="screenPapers">
               <header class="scr-head">
-                <h3 class="scr-title">PAPERS<small>INTEL · TAP THE CARD TO FLIP IT</small></h3>
+                <h3 class="scr-title">PAPERS<small>INTEL · DETAILS ON THE CARD</small></h3>
                 <button class="scr-x" type="button" data-goto="menu" aria-label="Back to system menu">✕</button>
               </header>
               <div class="scr-scroll">
                 <div class="paper-wrap">
-                  <div class="pcard paper-card" id="paperCard" tabindex="0" role="button" aria-label="Paper card: Green FedDTI. Activate to flip for the summary.">
-                    <div class="pcard-inner">
-                      <div class="pcard-face pcard-front">
-                        <span class="corner tl"><b>A</b></span>
-                        <span class="corner br"><b>A</b></span>
-                        <div class="pcard-emblem" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(-45 9.5 14.5)"><rect x="2.5" y="11.5" width="14" height="6" rx="3"/><path d="M9.5 11.5v6"/></g><path d="M20.8 3.2c-3.1.2-5.2 1.8-5.6 4.9 3.1-.4 5-2 5.6-4.9z" fill="currentColor" stroke="none"/><path d="M15.7 8.7c.9-1.8 2.2-3.3 3.9-4.4"/></svg></div>
-                        <h4 class="pcard-name">Green_FedDTI</h4>
-                        <p class="pcard-fulltitle">Energy-Aware, Parameter-Efficient Federated Fine-Tuning for Multimodal Drug Sensitivity Prediction</p>
-                        <p class="pcard-meta">Federated Learning · Drug–Target Interaction</p>
-                      </div>
-                      <div class="pcard-face pcard-backside">
-                        <p class="pcard-sumlabel">Summary</p>
-                        <p class="pcard-summary">Hospitals hold drug-response data they cannot share. Green_FedDTI fine-tunes a multimodal model across sites with LoRA adapters and graph neural networks — so the model learns everywhere, the raw data never moves, and the energy bill stays small.</p>
-                        <div class="pcard-actions">
-                          <button class="pcard-details" type="button" id="paperDetailsBack">Details</button>
-                        </div>
+                  <div class="pcard paper-card" id="paperCard">
+                    <div class="pcard-face pcard-front">
+                      <span class="corner tl"><b>A</b></span>
+                      <span class="corner br"><b>A</b></span>
+                      <div class="pcard-bg" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(-45 9.5 14.5)"><rect x="2.5" y="11.5" width="14" height="6" rx="3"/><path d="M9.5 11.5v6"/></g><path d="M20.8 3.2c-3.1.2-5.2 1.8-5.6 4.9 3.1-.4 5-2 5.6-4.9z" fill="currentColor" stroke="none"/><path d="M15.7 8.7c.9-1.8 2.2-3.3 3.9-4.4"/></svg></div>
+                      <h4 class="pcard-name">Green_FedDTI</h4>
+                      <p class="pcard-stack">Python · PyTorch · GIN · LoRA · Federated Learning</p>
+                      <p class="pcard-frontsum">Federated, energy-aware drug-sensitivity models that learn across sites — the data never moves.</p>
+                      <div class="pcard-actions pcard-front-actions">
+                        <button class="pcard-details" type="button">Details&nbsp;→</button>
                       </div>
                     </div>
                   </div>
@@ -1485,7 +1447,7 @@ var ITEMS={
   projects:{head:'PROJECTS', sub:'THE DECKS',
     desc:'Open the decks: four category decks — ML, Hardware, App and Web — holding twelve project cards. Pick a deck to rip it open.'},
   papers:{head:'PAPERS', sub:'INTEL',
-    desc:'Papers and research: Green_FedDTI, the federated fine-tuning paper for drug sensitivity prediction. Flip its card for the summary, or open the details.'},
+    desc:'Papers and research: Green_FedDTI, the federated fine-tuning paper for drug sensitivity prediction. Open its Details for the full summary and the paper link.'},
   about:{head:'ABOUT', sub:'UNIT FILE',
     desc:'The unit file: who Raad is, what he is studying, and the stack behind the builds — ML, embedded systems, and everything between molecules and circuit boards.'},
   play:{head:'PLAY', sub:'STAR DECK',
@@ -1674,14 +1636,30 @@ document.getElementById('modalClose').addEventListener('click', closeModal);
 modal.addEventListener('click', function(e){ if(e.target===modal) closeModal(); });
 document.addEventListener('keydown', function(e){ if(e.key==='Escape' && !modal.hidden) closeModal(); });
 
-/* ---------- Playing cards: flip on tap, Details opens the modal ---------- */
+/* ---------- Playing cards: single face, Details button only ----------
+   Each card shows just its title, tech stack and a short summary, with
+   its symbol as a faint background picture and its rank in the two
+   corners (bottom-right rotated, as on a real playing card). There is
+   no flip and no second face, and the card itself is inert: only its
+   Details button opens the details modal. */
 var RANKS=['A','K','Q','J','10','9','8','7'];
+var FRONTSUM={
+  'Green_FedDTI':'Federated fine-tuning for drug sensitivity prediction — LoRA adapters and graph networks learn across hospitals; only the adapters travel.',
+  'Emotion-AI':'Deep-learning emotion recognition from faces: preprocessing, a trained classifier and a live inference loop, kept lightweight.',
+  'Research Topic Evolution':'Tracks topics across years of publication data — which keywords emerge, which die off, and where fields split or merge.',
+  'FootballPost_AI':'Machine learning for football social posts: match context in, ready-to-post copy out — built to react at full-time speed.',
+  'ncLeakCheck':'Audits ncRNA-to-disease prediction papers for data leakage — whether test samples leaked into training and inflated the results.',
+  'Smart Car Safety System':'A sensor-driven safety layer: obstacle detection, proximity alerts and automatic responses.',
+  'ClubHub Bot':'Automates club operations inside chat — announcements, member requests and the repetitive questions every community gets.',
+  'Clearance':'Digitises student clearance: submit what each office needs, watch approvals move, and get cleared without chasing signatures.',
+  'task-manager':'Create, prioritise and complete tasks in a clean, no-noise interface. Small scope, deliberately — just the list and the day.',
+  'Iqra':'A role-based flashcard platform in JavaFX: multi-role login, full flashcard CRUD and a quiz engine with real-time sync.',
+  'Re_ven':'A front-end web build with React-style components — structured state, reusable UI and a layout responsive from phone to desktop.',
+  'Color Race':'Colours flash, you chase them: a canvas game loop in pure JavaScript — simple rules, unfair speed, beat your last run.'
+};
 function wireCard(el, onDetails){
-  el.addEventListener('click', function(){ el.classList.toggle('flipped'); });
-  el.addEventListener('keydown', function(e){
-    if(e.target!==el) return;
-    if(e.key==='Enter'||e.key===' '){ e.preventDefault(); el.classList.toggle('flipped'); }
-  });
+  /* Only the Details button is wired. Clicks anywhere else on the
+     card do nothing — the card never opens the modal by itself. */
   Array.prototype.forEach.call(el.querySelectorAll('.pcard-details'), function(btn){
     btn.addEventListener('click', function(e){ e.stopPropagation(); onDetails(); });
   });
@@ -1690,31 +1668,21 @@ function makeCard(item, deck, idx){
   var rank=RANKS[idx % RANKS.length];
   var el=document.createElement('div');
   el.className='pcard dealt';
-  el.setAttribute('tabindex','0');
-  el.setAttribute('role','button');
-  el.setAttribute('aria-label','Project card: '+item.name+'. Activate to flip for the summary.');
   el.style.animationDelay=(idx*0.09)+'s';
   var sym=symbolSVG(item.symbol || deck.symbol);
   el.innerHTML=
-    '<div class="pcard-inner">'+
-      '<div class="pcard-face pcard-front">'+
-        '<span class="corner tl"><b>'+rank+'</b></span>'+
-        '<span class="corner br"><b>'+rank+'</b></span>'+
-        '<div class="pcard-emblem" aria-hidden="true">'+sym+'</div>'+
-        '<h4 class="pcard-name"></h4>'+
-        '<p class="pcard-stack"></p>'+
-        '<p class="pcard-meta"></p>'+
-      '</div>'+
-      '<div class="pcard-face pcard-backside">'+
-        '<p class="pcard-sumlabel">Summary</p>'+
-        '<p class="pcard-summary"></p>'+
-        '<div class="pcard-actions"><button class="pcard-details" type="button">Details</button></div>'+
-      '</div>'+
+    '<div class="pcard-face pcard-front">'+
+      '<span class="corner tl"><b>'+rank+'</b></span>'+
+      '<span class="corner br"><b>'+rank+'</b></span>'+
+      '<div class="pcard-bg" aria-hidden="true">'+sym+'</div>'+
+      '<h4 class="pcard-name"></h4>'+
+      '<p class="pcard-stack"></p>'+
+      '<p class="pcard-frontsum"></p>'+
+      '<div class="pcard-actions pcard-front-actions"><button class="pcard-details" type="button">Details&nbsp;→</button></div>'+
     '</div>';
   el.querySelector('.pcard-name').textContent=item.name;
   el.querySelector('.pcard-stack').textContent=item.stack;
-  el.querySelector('.pcard-meta').textContent=item.meta;
-  el.querySelector('.pcard-summary').textContent=item.summary;
+  el.querySelector('.pcard-frontsum').textContent=FRONTSUM[item.name] || item.summary;
   wireCard(el, function(){
     openModal({kicker:deck.name+' Deck · Project', title:item.name, stack:item.stack,
       body:item.details, url:item.url, urlLabel:item.urlLabel});
@@ -1736,7 +1704,11 @@ Object.keys(DECKS).forEach(function(key){
   b.innerHTML='<span class="d-symbol" aria-hidden="true">'+symbolSVG(d.symbol)+'</span><h3></h3><p class="d-stack"></p>'+
     '<span class="d-foot"><span><b>'+d.cards.length+'</b> '+(d.cards.length===1?'Card':'Cards')+'</span><span class="d-open">Tap to open ›</span></span>';
   b.querySelector('h3').textContent=d.name;
-  b.querySelector('.d-stack').textContent=d.stack;
+  /* Glue each '·' to the item before it and keep multi-word items whole, so a
+     separator never starts a line and phrases like "Embedded C" never split. */
+  b.querySelector('.d-stack').textContent=d.stack.split(' · ').map(function(item){
+    return item.replace(/ /g,'\u00A0');
+  }).join('\u00A0· ');
   b.addEventListener('click', function(){ openDeck(key); });
   deckGrid.appendChild(b);
 });
@@ -1761,7 +1733,7 @@ function openDeck(key){
   }, 900);
 }
 
-/* ---------- Paper card: flip + details ---------- */
+/* ---------- Paper card: Details button only ---------- */
 var paperCard=document.getElementById('paperCard');
 wireCard(paperCard, function(){
   openModal({kicker:PAPER.kicker, title:PAPER.title, stack:PAPER.stack,
