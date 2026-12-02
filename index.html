@@ -45,6 +45,28 @@ body::before{
 button{font:inherit; cursor:pointer}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--ink); outline-offset:3px}
+/* ---- Mobile tap flash fix ----
+   Android Chrome / mobile WebViews paint a default semi-transparent
+   blue highlight over whatever element receives a tap. Only a few
+   small controls opted out of it, so tapping the card itself — the
+   large clickable element that fills almost the whole phone screen —
+   flashed the entire screen blue, and a tap-drag / long-press could
+   also paint selected text in the browser's default blue. Kill the
+   tap highlight on EVERY element, theme text selection to the card's
+   own cream instead of system blue, and stop the card's UI chrome
+   from being text-selected or long-press-called-out on tap. Real
+   text entry (the game callsign input) and readable copy in the
+   modal / About stay selectable. Keyboard focus is untouched —
+   :focus-visible above still shows the cream outline. */
+*,*::before,*::after{-webkit-tap-highlight-color:transparent;tap-highlight-color:transparent}
+html,body{-webkit-tap-highlight-color:transparent}
+::selection{background:rgba(232,230,223,.32);color:#131314}
+::-moz-selection{background:rgba(232,230,223,.32);color:#131314}
+.card{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.card img{-webkit-user-drag:none}
+.game-save input,.about-card p,.modal-body,.modal-title,.modal-stack{
+  -webkit-user-select:text;user-select:text;-webkit-touch-callout:default;
+}
 
 /* ============ STAGE — only the card ============ */
 .stage{
@@ -1414,8 +1436,19 @@ function setFlipped(v){
     floatWrap.style.animationPlayState='paused';
     /* Once the turn has finished, settle the card flat (see the
        .settled rules in the CSS): the back face drops its 3D rotation
-       so its scroll areas behave like ordinary page content. */
-    settleTimer=setTimeout(function(){ if(flipped) card.classList.add('settled'); }, 560);
+       so its scroll areas behave like ordinary page content. The swap
+       renders identically, but it changes the card's own transform
+       (rotateY(180deg) -> none), so it must run with animation off —
+       the same noanim treatment as the un-settle below. Without it the
+       card's .52s transform transition animates that swap and the card
+       visibly turns one extra time after a single tap on the front. */
+    settleTimer=setTimeout(function(){
+      if(!flipped) return;
+      card.classList.add('noanim');
+      card.classList.add('settled');
+      void card.offsetWidth;
+      card.classList.remove('noanim');
+    }, 560);
   } else {
     if(card.classList.contains('settled')){
       /* Restore the rotated state with animation off — it renders
