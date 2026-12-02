@@ -72,6 +72,22 @@ a{color:inherit}
   cursor:pointer;
 }
 .card.flipped{transform:rotateY(180deg)}
+/* Settled state — applied by JS once the flip to the back has finished
+   turning. The card's own rotation is removed and the 180° turn moves
+   onto the hidden front face instead, so the visible back face carries
+   NO transform at all. The picture on screen is pixel-identical, but
+   the back face is where every scrollable screen lives (decks, dealt
+   cards, About, the status panel, the modal), and touch scrolling
+   inside a rotateY(180deg) face within a preserve-3d card is exactly
+   what mobile browsers fail at — the scroll areas simply never move.
+   Flat, they scroll like ordinary page content. */
+.card.settled{transform:none}
+.card.settled .face.front{transform:rotateY(180deg)}
+.card.settled .face.back{transform:none}
+/* Used for one frame while un-settling: the rotated state is restored
+   with animation off (it renders identically), then the class comes
+   off and the normal transition runs the flip back to the front. */
+.card.noanim{transition:none !important}
 .face{
   position:absolute; inset:0;
   backface-visibility:hidden; -webkit-backface-visibility:hidden;
@@ -635,7 +651,11 @@ a{color:inherit}
 }
 .modal-body{margin:1.8cqw 0 0; font-size:2.6cqw; line-height:1.6; font-weight:500; color:var(--ink-dim)}
 .modal-link{
-  display:inline-block; margin-top:2.6cqw; padding:1.3cqw 2.6cqw; min-height:44px;
+  /* Flex centring, so the label sits dead centre of the button both
+     vertically and horizontally — as an inline-block the text rode on
+     its baseline inside the taller 44px box and read as off-centre. */
+  display:inline-flex; align-items:center; justify-content:center; text-align:center; line-height:1.15;
+  margin-top:2.6cqw; padding:1.3cqw 2.6cqw; min-height:44px;
   background:var(--bar); color:var(--bar-ink); text-decoration:none;
   font-weight:700; font-size:2.3cqw; letter-spacing:.14em; text-transform:uppercase;
   transition:opacity .15s;
@@ -1380,10 +1400,34 @@ a{color:inherit}
 
 <script>
 /* ---------- Flip (single source of truth, no competing transforms) ---------- */
-var card=document.getElementById('mainCard'), flipped=false, flipTimer=null;
+var card=document.getElementById('mainCard'), flipped=false, flipTimer=null, settleTimer=null;
+var floatWrap=card.parentElement;
 function setFlipped(v){
   flipped=v;
-  card.classList.toggle('flipped', v);
+  if(settleTimer) clearTimeout(settleTimer);
+  if(v){
+    card.classList.add('flipped');
+    /* Freeze the idle float while the back is up: the back holds every
+       scrollable screen, and a continuously animating transform above
+       a scroll area is one more thing that can steal touch scrolling
+       on phones. It resumes when the card flips back to the front. */
+    floatWrap.style.animationPlayState='paused';
+    /* Once the turn has finished, settle the card flat (see the
+       .settled rules in the CSS): the back face drops its 3D rotation
+       so its scroll areas behave like ordinary page content. */
+    settleTimer=setTimeout(function(){ if(flipped) card.classList.add('settled'); }, 560);
+  } else {
+    if(card.classList.contains('settled')){
+      /* Restore the rotated state with animation off — it renders
+         identically — then let the normal transition flip it back. */
+      card.classList.add('noanim');
+      card.classList.remove('settled');
+      void card.offsetWidth;
+      card.classList.remove('noanim');
+    }
+    card.classList.remove('flipped');
+    floatWrap.style.animationPlayState='';
+  }
   card.setAttribute('aria-pressed', String(v));
   document.getElementById('flipHint').textContent = v ? 'Tap empty space on the back to flip back to the front' : 'Tap the card to flip it';
   if(flipTimer) clearTimeout(flipTimer);
@@ -1404,15 +1448,20 @@ card.addEventListener('click', function(e){
        back. */
     if(e.target.closest('button, a, .pcard, input, select, textarea, label')) return;
     if(e.target.closest('.sys-nav, .scr-scroll, .about-card')) return;
-    setFlipped(false);
+    backAction();
     return;
   }
   if(e.target.closest('button, a, input, select, textarea, label')) return;
   setFlipped(true);
+  pushDesc(currentDesc());
 });
 card.addEventListener('keydown', function(e){
   if(e.target!==card) return;
-  if(e.key==='Enter'||e.key===' '){ e.preventDefault(); setFlipped(!flipped); }
+  if(e.key==='Enter'||e.key===' '){
+    e.preventDefault();
+    if(flipped) backAction();
+    else { setFlipped(true); pushDesc(currentDesc()); }
+  }
 });
 
 /* ---------- Front Projects button (phone layout): jump straight to the
@@ -1423,11 +1472,17 @@ document.getElementById('frontProjectsBtn').addEventListener('click', function(e
   e.stopPropagation();
   showScreen('projects');
   setFlipped(true);
+  /* Two entries — menu, then Projects — so the phone/browser back
+     button walks Projects -> menu -> front, one step at a time. */
+  pushDesc({v:'menu'});
+  pushDesc(currentDesc());
 });
 
 /* ---------- Back-face screens: one at a time, inside the card ---------- */
 var SCREENS={menu:'screenMenu', projects:'screenProjects', dealt:'screenDealt', papers:'screenPapers', about:'screenAbout', play:'screenPlay'};
+var currentScreen='menu';
 function showScreen(name){
+  currentScreen=name;
   Object.keys(SCREENS).forEach(function(k){
     document.getElementById(SCREENS[k]).classList.toggle('is-active', k===name);
   });
@@ -1436,8 +1491,64 @@ function showScreen(name){
      declared with the game code below and hoisted). */
   if(name!=='play') stopGame();
 }
+
+/* ---------- Browser / phone back button ----------
+   The card's screens are states inside one page, so without this the
+   browser's back button (and the Android back gesture) just leaves
+   the site from wherever the visitor has navigated to. Every forward
+   move inside the card — flipping to the back, opening a screen,
+   opening a deck, opening the details modal — pushes one history
+   entry describing the view. Back pops an entry and the popstate
+   handler applies the view it names, stepping back inside the card
+   instead of exiting; only at the front of the card does back leave
+   the page, as it should. The in-page back controls (the ✕ buttons,
+   ‹ Decks, Contact, tapping empty back space, closing the modal) go
+   through history.back() too, so the stack and the screen never
+   disagree. If history is unavailable (a sandboxed frame can refuse
+   pushState), navigation falls back to stepping locally, exactly as
+   the site behaved before. */
+var histOK=true, histDepth=0, modalPushed=false;
+try{ history.replaceState({v:'front', d:0}, ''); }catch(err){ histOK=false; }
+function currentDesc(){
+  if(!flipped) return {v:'front'};
+  if(currentScreen==='menu') return {v:'menu'};
+  return {v:'screen', s:currentScreen};
+}
+function pushDesc(desc){
+  if(!histOK) return;
+  try{
+    histDepth++;
+    desc.d=histDepth;
+    history.pushState(desc, '');
+  }catch(err){ histDepth--; histOK=false; }
+}
+function applyDesc(d){
+  modalPushed=false;
+  closeModal();
+  if(!d || !d.v || d.v==='front'){ if(flipped) setFlipped(false); return; }
+  if(!flipped) setFlipped(true);
+  if(d.v==='menu') showScreen('menu');
+  else if(d.s){ showScreen(d.s); if(d.s==='play') enterGame(); }
+}
+function localBackStep(){
+  if(!modal.hidden){ closeModal(); return; }
+  if(currentScreen==='dealt'){ showScreen('projects'); return; }
+  if(currentScreen!=='menu'){ showScreen('menu'); return; }
+  if(flipped) setFlipped(false);
+}
+function backAction(){
+  if(histOK && histDepth>0){
+    try{ history.back(); return; }catch(err){ histOK=false; }
+  }
+  localBackStep();
+}
+window.addEventListener('popstate', function(e){
+  var d=e.state;
+  histDepth=(d && typeof d.d==='number') ? d.d : 0;
+  applyDesc(d);
+});
 Array.prototype.forEach.call(document.querySelectorAll('[data-goto]'), function(b){
-  b.addEventListener('click', function(){ showScreen(b.getAttribute('data-goto')); });
+  b.addEventListener('click', function(){ backAction(); });
 });
 
 /* ---------- Status panel: hover / focus a menu item -> its description,
@@ -1491,11 +1602,11 @@ Array.prototype.forEach.call(nav.querySelectorAll('button'), function(b){
        flips to the front) and never reaches the card's flip handler, so
        picking an option can never bounce the card to the front. */
     e.stopPropagation();
-    if(key==='projects') showScreen('projects');
-    else if(key==='papers') showScreen('papers');
-    else if(key==='about') showScreen('about');
-    else if(key==='play'){ showScreen('play'); enterGame(); }
-    else if(key==='contact') setFlipped(false);
+    if(key==='projects'){ showScreen('projects'); pushDesc(currentDesc()); }
+    else if(key==='papers'){ showScreen('papers'); pushDesc(currentDesc()); }
+    else if(key==='about'){ showScreen('about'); pushDesc(currentDesc()); }
+    else if(key==='play'){ showScreen('play'); enterGame(); pushDesc(currentDesc()); }
+    else if(key==='contact') backAction();
   });
 });
 nav.addEventListener('mouseleave', resetPanel);
@@ -1626,15 +1737,30 @@ function openModal(d){
   else link.style.display='none';
   modal.hidden=false;
   modal.classList.add('show');
+  /* The open modal is one history step: the browser back button
+     closes it again instead of leaving the site. */
+  modalPushed=true;
+  pushDesc({v:'modal', s:currentScreen});
   document.getElementById('modalClose').focus();
 }
 function closeModal(){
   modal.classList.remove('show');
   modal.hidden=true;
 }
-document.getElementById('modalClose').addEventListener('click', closeModal);
-modal.addEventListener('click', function(e){ if(e.target===modal) closeModal(); });
-document.addEventListener('keydown', function(e){ if(e.key==='Escape' && !modal.hidden) closeModal(); });
+/* Closing from the page (✕, backdrop tap, Escape) steps the history
+   back with it when the modal has an entry, so the browser back
+   button afterwards still lands where the visitor expects. */
+function closeModalFromUI(){
+  if(modalPushed && histOK && histDepth>0){
+    modalPushed=false;
+    try{ history.back(); return; }catch(err){ histOK=false; }
+  }
+  modalPushed=false;
+  closeModal();
+}
+document.getElementById('modalClose').addEventListener('click', closeModalFromUI);
+modal.addEventListener('click', function(e){ if(e.target===modal) closeModalFromUI(); });
+document.addEventListener('keydown', function(e){ if(e.key==='Escape' && !modal.hidden) closeModalFromUI(); });
 
 /* ---------- Playing cards: single face, Details button only ----------
    Each card shows just its title, tech stack and a short summary, with
@@ -1730,6 +1856,7 @@ function openDeck(key){
     d.cards.forEach(function(item, i){ dealtGrid.appendChild(makeCard(item, d, i)); });
     dealtScroll.scrollTop=0;
     showScreen('dealt');
+    pushDesc(currentDesc());
   }, 900);
 }
 
